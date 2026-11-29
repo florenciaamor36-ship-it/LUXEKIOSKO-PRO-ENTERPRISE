@@ -27,7 +27,7 @@ El resultado estático se genera en `dist/`.
 
 ## Estado de esta copia
 
-Esta primera etapa solo ordena la fuente original para que se pueda construir de forma reproducible en CI. Conserva la UI y los flujos actuales. Los datos siguen guardándose en `localStorage` del navegador; las terminales no se sincronizan entre equipos y no hay base de datos, autenticación, backups, compras/proveedores ni facturación ARCA. Todavía no debe usarse para ventas reales.
+La primera etapa recupera la fuente original y agrega una compilación de Vite verificada por GitHub Actions. También se eliminaron del panel las tendencias/margen que eran valores de muestra y se aplicó formato de moneda argentina a las pantallas de ventas, inventario e historial. Se conserva la UI y los flujos actuales. Los datos siguen guardándose en `localStorage` del navegador; las terminales no se sincronizan entre equipos y no hay base de datos, autenticación, backups, compras/proveedores ni facturación ARCA. Todavía no debe usarse para ventas reales.
 
 El consultor IA original llamaba a Gemini desde el navegador usando una clave de API. Eso expondría el secreto dentro del cliente, por lo que la llamada queda desactivada en esta copia hasta que exista un backend seguro. No coloques claves API en variables `VITE_*`: Vite las incrusta en el bundle público.
 

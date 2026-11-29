@@ -3,6 +3,7 @@ import React, { useState, useMemo, useRef } from 'react';
 import { Product, SaleItem, Sale, RegisterSession } from '../types';
 import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Landmark, ShoppingBag, Zap, Monitor, ArrowLeft, Printer, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
+import { formatARS } from '../utils/format';
 
 interface POSProps {
   products: Product[];
@@ -128,7 +129,7 @@ const POS: React.FC<POSProps> = ({
               <div className="w-full pt-4 border-t border-slate-100 flex justify-between items-center">
                 <div className="flex flex-col">
                   <span className="text-[10px] font-bold text-slate-400 uppercase">Balance</span>
-                  <span className="text-xl font-black text-slate-900">${reg.balance.toLocaleString()}</span>
+                  <span className="text-xl font-black text-slate-900">{formatARS(reg.balance)}</span>
                 </div>
                 <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider ${reg.cart.length > 0 ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
                   {reg.cart.length > 0 ? `${reg.cart.length} Pendientes` : 'Disponible'}
@@ -162,11 +163,11 @@ const POS: React.FC<POSProps> = ({
         <div className="flex gap-4">
           <div className="bg-slate-800 px-6 py-2 rounded-2xl border border-slate-700">
             <p className="text-[9px] font-black text-slate-500 uppercase">Fondo de Caja</p>
-            <p className="text-white font-black">${activeRegister?.balance.toLocaleString()}</p>
+            <p className="text-white font-black">{formatARS(activeRegister?.balance)}</p>
           </div>
           <div className="bg-indigo-600 px-6 py-2 rounded-2xl shadow-lg shadow-indigo-600/20">
             <p className="text-[9px] font-black text-indigo-200 uppercase">Ticket Actual</p>
-            <p className="text-white font-black">${total.toLocaleString()}</p>
+            <p className="text-white font-black">{formatARS(total)}</p>
           </div>
         </div>
       </div>
@@ -205,7 +206,7 @@ const POS: React.FC<POSProps> = ({
                 </div>
                 <h3 className="font-extrabold text-slate-800 line-clamp-2 mb-4 h-12 leading-snug">{p.name}</h3>
                 <div className="mt-auto pt-4 border-t border-slate-50 flex justify-between items-end">
-                  <span className="text-2xl font-black text-slate-900 tracking-tighter">${p.price}</span>
+                  <span className="text-2xl font-black text-slate-900 tracking-tighter">{formatARS(p.price)}</span>
                   <span className={`text-[10px] font-bold px-2 py-1 rounded-lg ${p.stock <= p.minStock ? 'bg-rose-50 text-rose-500' : 'bg-slate-50 text-slate-500'}`}>
                     Stock: {p.stock}
                   </span>
@@ -237,7 +238,7 @@ const POS: React.FC<POSProps> = ({
                         <span className="text-xs font-black w-8 text-center">{item.quantity}</span>
                         <button onClick={() => updateQuantity(item.productId, 1)} className="p-1.5 hover:bg-slate-100 rounded-lg text-indigo-600"><Plus size={14} strokeWidth={3} /></button>
                       </div>
-                      <span className="font-black text-slate-900 tracking-tighter text-lg">${item.total.toLocaleString()}</span>
+                      <span className="font-black text-slate-900 tracking-tighter text-lg">{formatARS(item.total)}</span>
                     </div>
                   </div>
                   <button onClick={() => removeFromCart(item.productId)} className="text-slate-300 hover:text-rose-500"><Trash2 size={18} /></button>
@@ -269,7 +270,7 @@ const POS: React.FC<POSProps> = ({
 
               <div className="flex justify-between items-end px-1 border-t border-slate-50 pt-4">
                 <span className="text-slate-900 font-extrabold text-sm uppercase tracking-wider mb-1">TOTAL</span>
-                <span className="text-4xl font-black text-indigo-600 tracking-tighter">${total.toLocaleString()}</span>
+                <span className="text-4xl font-black text-indigo-600 tracking-tighter">{formatARS(total)}</span>
               </div>
 
               <button
@@ -321,7 +322,7 @@ const POS: React.FC<POSProps> = ({
                 {completedSale.items.map((item, i) => (
                   <div key={i} className="flex justify-between text-[11px] leading-tight">
                     <span className="flex-1 mr-2">{item.quantity}x {item.name}</span>
-                    <span className="font-bold">${item.total.toLocaleString()}</span>
+                    <span className="font-bold">{formatARS(item.total)}</span>
                   </div>
                 ))}
               </div>
@@ -329,7 +330,7 @@ const POS: React.FC<POSProps> = ({
               <div className="border-t-2 border-dashed border-slate-300 pt-4 space-y-1">
                 <div className="flex justify-between text-sm font-bold">
                   <span>TOTAL:</span>
-                  <span className="text-lg">${completedSale.total.toLocaleString()}</span>
+                  <span className="text-lg">{formatARS(completedSale.total)}</span>
                 </div>
                 <div className="flex justify-between text-[10px]">
                   <span className="uppercase">Pago: {completedSale.paymentMethod}</span>

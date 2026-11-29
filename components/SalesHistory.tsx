@@ -2,6 +2,7 @@
 import React from 'react';
 import { Sale } from '../types';
 import { Clock, Tag, CreditCard, Banknote, Landmark, ExternalLink } from 'lucide-react';
+import { formatARS } from '../utils/format';
 
 interface SalesHistoryProps {
   sales: Sale[];
@@ -75,7 +76,7 @@ const SalesHistory: React.FC<SalesHistoryProps> = ({ sales }) => {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="font-bold text-gray-800">${sale.total.toLocaleString()}</span>
+                    <span className="font-bold text-gray-800">{formatARS(sale.total)}</span>
                   </td>
                   <td className="px-6 py-4 text-right">
                     <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">

@@ -3,6 +3,7 @@ import React, { useState } from 'react';
 import { Product } from '../types';
 import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '../constants';
+import { formatARS } from '../utils/format';
 
 interface InventoryProps {
   products: Product[];
@@ -135,8 +136,8 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDele
                       </div>
                     </td>
                     <td className="px-8 py-6">
-                      <p className="font-black text-slate-900 text-base tracking-tighter">${product.price}</p>
-                      <p className="text-[10px] text-slate-400 font-bold italic">Costo: ${product.cost}</p>
+                      <p className="font-black text-slate-900 text-base tracking-tighter">{formatARS(product.price)}</p>
+                      <p className="text-[10px] text-slate-400 font-bold italic">Costo: {formatARS(product.cost)}</p>
                     </td>
                     <td className="px-8 py-6 text-right">
                       <div className="flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">

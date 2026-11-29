@@ -2,7 +2,8 @@
 import React from 'react';
 import { Product, Sale, RegisterSession } from '../types';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { TrendingUp, Package, AlertCircle, Wallet, ArrowUpRight, ArrowDownRight, Monitor } from 'lucide-react';
+import { Package, AlertCircle, Wallet, ArrowUpRight, ArrowDownRight, Monitor } from 'lucide-react';
+import { formatARS } from '../utils/format';
 
 interface DashboardProps {
   products: Product[];
@@ -20,7 +21,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
   const dailyData = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    const dayStr = d.toLocaleDateString('es-ES', { weekday: 'short' });
+    const dayStr = d.toLocaleDateString('es-AR', { weekday: 'short' });
     const dayTotal = sales
       .filter(s => new Date(s.timestamp).toDateString() === d.toDateString())
       .reduce((acc, s) => acc + s.total, 0);
@@ -37,9 +38,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
           title="Ventas del Día" 
-          value={`$${totalRevenue.toLocaleString()}`} 
-          trend="+12.5%"
-          isPositive={true}
+          value={formatARS(totalRevenue)}
           icon={<Wallet size={20} className="text-emerald-600" />} 
           bgColor="bg-emerald-50" 
         />
@@ -53,19 +52,15 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
           alert={lowStockProducts.length > 0}
         />
         <StatCard 
-          title="Terminales Activas" 
+          title="Cajas configuradas" 
           value={registers.length.toString()} 
-          trend="Online"
-          isPositive={true}
           icon={<Monitor size={20} className="text-indigo-600" />} 
           bgColor="bg-indigo-50" 
         />
         <StatCard 
-          title="Margen Operativo" 
-          value="42%" 
-          trend="+2.1%"
-          isPositive={true}
-          icon={<TrendingUp size={20} className="text-amber-600" />} 
+          title="Productos cargados" 
+          value={products.length.toString()} 
+          icon={<Package size={20} className="text-amber-600" />} 
           bgColor="bg-amber-50" 
         />
       </div>
@@ -73,7 +68,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Register Balances */}
         <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
-          <h3 className="text-xl font-extrabold text-slate-900 mb-6">Balance de Cajas</h3>
+          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Ventas por caja</h3>
+          <p className="text-xs text-slate-500 mb-6">Acumulado local; las cajas todavía no se sincronizan entre equipos.</p>
           <div className="space-y-4">
             {registers.map(reg => (
               <div key={reg.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
@@ -83,12 +79,12 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
                   </div>
                   <div>
                     <p className="text-sm font-bold text-slate-800">{reg.name}</p>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">En Línea</p>
+                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Local</p>
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-black text-slate-900">${reg.balance.toLocaleString()}</p>
-                  <p className="text-[10px] text-emerald-500 font-bold">Acumulado</p>
+                  <p className="font-black text-slate-900">{formatARS(reg.balance)}</p>
+                  <p className="text-[10px] text-slate-500 font-bold">Registrado en este navegador</p>
                 </div>
               </div>
             ))}
@@ -110,7 +106,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
                 <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12, fontWeight: 600}} dy={15} />
                 <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12, fontWeight: 600}} />
-                <Tooltip contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '10px' }} />
+                <Tooltip formatter={(value: number) => formatARS(value)} contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '10px' }} />
                 <Area type="monotone" dataKey="total" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorTotal)" />
               </AreaChart>
             </ResponsiveContainer>
@@ -124,23 +120,25 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
 interface StatCardProps {
   title: string;
   value: string;
-  trend: string;
-  isPositive: boolean;
+  trend?: string;
+  isPositive?: boolean;
   icon: React.ReactNode;
   bgColor: string;
   alert?: boolean;
 }
 
-const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive, icon, bgColor, alert }) => (
+const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive = true, icon, bgColor, alert }) => (
   <div className={`p-6 rounded-[2rem] bg-white border ${alert ? 'border-rose-200' : 'border-slate-200/60'} shadow-sm relative group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300`}>
     <div className="flex justify-between items-start mb-6">
       <div className={`p-3.5 rounded-2xl ${bgColor}`}>
         {icon}
       </div>
-      <div className={`flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg ${isPositive ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50'}`}>
-        {isPositive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
-        {trend}
-      </div>
+      {trend && (
+        <div className={`flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg ${isPositive ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50'}`}>
+          {isPositive ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+          {trend}
+        </div>
+      )}
     </div>
     <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">{title}</p>
     <p className="text-3xl font-black text-slate-900 tracking-tight">{value}</p>
