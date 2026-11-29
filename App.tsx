@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleVoid, Supplier, SupplierPayment } from './types';
+import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleVoid, StockMovement, Supplier, SupplierPayment } from './types';
 import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -36,6 +36,7 @@ const App: React.FC = () => {
   const [registers, setRegisters] = useState<RegisterSession[]>([]);
   const [voids, setVoids] = useState<SaleVoid[]>([]);
   const [saleReturns, setSaleReturns] = useState<SaleReturn[]>([]);
+  const [stockMovements, setStockMovements] = useState<StockMovement[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
@@ -52,6 +53,7 @@ const App: React.FC = () => {
     setRegisters(data.registers);
     setVoids(data.voids);
     setSaleReturns(data.saleReturns);
+    setStockMovements(data.movements);
     setSuppliers(data.suppliers);
     setPurchases(data.purchases);
     setSupplierPayments(data.supplierPayments);
@@ -68,6 +70,7 @@ const App: React.FC = () => {
       setRegisters(data.registers);
       setVoids(data.voids);
       setSaleReturns(data.saleReturns);
+      setStockMovements(data.movements);
       setSuppliers(data.suppliers);
       setPurchases(data.purchases);
       setSupplierPayments(data.supplierPayments);
@@ -277,7 +280,7 @@ const App: React.FC = () => {
       case AppView.DASHBOARD:
         return <Dashboard products={products} sales={sales} voids={voids} returns={saleReturns} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
       case AppView.INVENTORY:
-        return <Inventory products={products} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} onAdjustStock={changeStock} />;
+        return <Inventory products={products} movements={stockMovements} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} onAdjustStock={changeStock} />;
       case AppView.POS:
         return (
           <POS

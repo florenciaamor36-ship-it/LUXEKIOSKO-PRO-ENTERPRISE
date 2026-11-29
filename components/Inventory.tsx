@@ -1,19 +1,21 @@
 
 import React, { useState } from 'react';
-import { Product } from '../types';
+import { Product, StockMovement } from '../types';
+import StockMovementHistory from './StockMovementHistory';
 import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers, SlidersHorizontal } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '../constants';
 import { formatARS } from '../utils/format';
 
 interface InventoryProps {
   products: Product[];
+  movements: StockMovement[];
   onAdd: (product: Omit<Product, 'id'>) => void;
   onUpdate: (id: string, updates: Partial<Product>) => void;
   onDelete: (id: string) => void;
   onAdjustStock: (id: string, delta: number, reason: string) => Promise<void>;
 }
 
-const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDelete, onAdjustStock }) => {
+const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpdate, onDelete, onAdjustStock }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -198,6 +200,8 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDele
           )}
         </div>
       </div>
+
+      <StockMovementHistory movements={movements} />
 
       {/* Modern Modal */}
       {isModalOpen && (
