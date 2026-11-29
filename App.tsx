@@ -1,15 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppView, Product, RegisterSession, Sale, SaleItem, SaleVoid } from './types';
+import { AppView, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleVoid, Supplier } from './types';
 import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
 import POS from './components/POS';
 import SalesHistory from './components/SalesHistory';
+import Purchases from './components/Purchases';
 import { Toaster, toast } from 'react-hot-toast';
 import {
   adjustStock,
   commitSale,
+  receivePurchase,
+  saveSupplier,
   createBackup,
   loadKioskData,
   removeProduct,
@@ -25,6 +28,8 @@ const App: React.FC = () => {
   const [sales, setSales] = useState<Sale[]>([]);
   const [registers, setRegisters] = useState<RegisterSession[]>([]);
   const [voids, setVoids] = useState<SaleVoid[]>([]);
+  const [suppliers, setSuppliers] = useState<Supplier[]>([]);
+  const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [activeRegisterId, setActiveRegisterId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -35,6 +40,8 @@ const App: React.FC = () => {
     setSales(data.sales);
     setRegisters(data.registers);
     setVoids(data.voids);
+    setSuppliers(data.suppliers);
+    setPurchases(data.purchases);
   }, []);
 
   useEffect(() => {
@@ -45,6 +52,8 @@ const App: React.FC = () => {
       setSales(data.sales);
       setRegisters(data.registers);
       setVoids(data.voids);
+      setSuppliers(data.suppliers);
+      setPurchases(data.purchases);
       setReady(true);
     }).catch(error => {
       console.error('No se pudo abrir el almacenamiento local:', error);
@@ -118,6 +127,26 @@ const App: React.FC = () => {
     return sale;
   };
 
+  const addSupplier = async (supplier: Omit<Supplier, 'id' | 'createdAt'>) => {
+    try {
+      await saveSupplier({ ...supplier, id: crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`, createdAt: new Date() });
+      await refreshData();
+      toast.success('Proveedor guardado');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el proveedor');
+    }
+  };
+
+  const receiveStockPurchase = async (supplierId: string, items: PurchaseItem[], note: string) => {
+    try {
+      await receivePurchase(supplierId, items, note);
+      await refreshData();
+      toast.success('Compra recibida; el stock quedó actualizado');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo registrar la compra');
+    }
+  };
+
   const cancelSale = async (saleId: string, reason: string) => {
     try {
       await voidSale(saleId, reason);
@@ -183,6 +212,8 @@ const App: React.FC = () => {
         );
       case AppView.SALES:
         return <SalesHistory sales={sales} voids={voids} onVoidSale={cancelSale} />;
+      case AppView.PURCHASES:
+        return <Purchases products={products} suppliers={suppliers} purchases={purchases} onAddSupplier={addSupplier} onReceivePurchase={receiveStockPurchase} />;
       default:
         return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
     }

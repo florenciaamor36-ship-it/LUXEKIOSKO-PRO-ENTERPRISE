@@ -29,7 +29,7 @@ El resultado estático se genera en `dist/`.
 
 ## Estado de esta copia
 
-La rama recupera la fuente original, quita el consultor Gemini solicitado y agrega una compilación de Vite verificada en GitHub Actions. El panel ya no muestra porcentajes inventados; las pantallas usan formato argentino.
+La rama recupera la fuente original, quita el consultor Gemini solicitado y agrega una compilación de Vite verificada en GitHub Actions. El panel ya no muestra porcentajes inventados; las pantallas usan formato argentino. Compras y proveedores permiten registrar recepciones que actualizan stock, costo actual, compra e historial de movimientos dentro de una transacción.
 
 ## Persistencia local, cobro y copias
 
@@ -39,7 +39,7 @@ Desde el Panel se puede descargar una copia JSON y restaurarla; restaurar reempl
 
 El historial permite anular una venta completa con motivo y confirmación: conserva la venta original, registra la anulación y cada movimiento de stock, repone productos y revierte el importe en efectivo si corresponde. No permite anularla dos veces. Inventario permite ajustes positivos o negativos con motivo; no acepta stock negativo y deja cada cambio en movimientos. El stock deja de editarse silenciosamente desde el formulario del producto. Los productos con movimientos no se borran para no romper trazabilidad. El efectivo acumulado se recalcula al migrar usando solo ventas en efectivo, porque el código anterior mezclaba todos los medios de pago.
 
-Las pruebas cubren migración, precio actual, venta transaccional, falta de stock/efectivo, vuelto, tarjeta, anulación única, reposición, registro de auditoría y respaldo/restauración. Aún faltan devoluciones parciales, pagos combinados si se requieren, test con escáner/impresora físicos, arqueo real con ingresos/egresos, permisos, sincronización multi-caja, compras/proveedores y ARCA. No usar todavía para ventas reales.
+Las pruebas cubren migración, precio actual, venta transaccional, falta de stock/efectivo, vuelto, tarjeta, anulación única, reposición, ajustes, recepción de compra, proveedor y respaldo/restauración. Las compras quedan asentadas como mercadería recibida y costo; no se registra ni controla una deuda a proveedor ni una salida de caja por pago. Aún faltan devoluciones parciales, pagos combinados si se requieren, test con escáner/impresora físicos, arqueo real con ingresos/egresos, permisos, sincronización multi-caja y ARCA. No usar todavía para ventas reales.
 
 A pedido de la usuaria, se eliminó de esta copia la función de consultor IA, el menú asociado y el código de conexión a Gemini. El POS no necesita Gemini para vender ni administrar el inventario.
 

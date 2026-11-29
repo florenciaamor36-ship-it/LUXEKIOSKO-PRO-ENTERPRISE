@@ -84,15 +84,34 @@ describe('IndexedDB del POS', () => {
     expect(afterAdjustment.movements[0].type).toBe('adjustment');
     expect(afterAdjustment.movements[0].quantityDelta).toBe(2);
 
+    await store.saveSupplier({ id: 'sup1', name: 'Distribuidora de prueba', phone: '', notes: '', createdAt: new Date() });
+    const purchase = await store.receivePurchase('sup1', [{
+      productId: 'p1', productName: 'Nombre anterior', quantity: 3, unitCost: 60, total: 180,
+    }], 'Remito 123');
+    expect(purchase.total).toBe(180);
+    await expect(store.receivePurchase('sup1', [{
+      productId: 'missing', productName: 'No existe', quantity: 2, unitCost: 20, total: 40,
+    }], '')).rejects.toThrow('ya no existe');
+    const afterPurchase = await store.loadKioskData();
+    expect(afterPurchase.products.find(item => item.id === 'p1')?.stock).toBe(6);
+    expect(afterPurchase.products.find(item => item.id === 'p1')?.cost).toBe(60);
+    expect(afterPurchase.purchases).toHaveLength(1);
+    expect(afterPurchase.suppliers).toHaveLength(1);
+    expect(afterPurchase.movements[0].type).toBe('purchase');
+    expect(afterPurchase.movements).toHaveLength(5);
+
     const backup = await store.createBackup();
     await store.saveProduct({ ...product, name: 'Cambio temporal', stock: 9 });
     await store.restoreBackup(backup);
     const restored = await store.loadKioskData();
     expect(restored.products.find(item => item.id === 'p1')?.name).toBe(product.name);
-    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(3);
+    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(6);
+    expect(restored.products.find(item => item.id === 'p1')?.cost).toBe(60);
     expect(restored.sales).toHaveLength(2);
     expect(restored.registers[0].balance).toBe(0);
     expect(restored.voids).toHaveLength(1);
-    expect(restored.movements).toHaveLength(4);
+    expect(restored.movements).toHaveLength(5);
+    expect(restored.suppliers).toHaveLength(1);
+    expect(restored.purchases).toHaveLength(1);
   });
 });

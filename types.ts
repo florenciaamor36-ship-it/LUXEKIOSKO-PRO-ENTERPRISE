@@ -29,6 +29,32 @@ export interface Sale {
   change?: number;
 }
 
+export interface Supplier {
+  id: string;
+  name: string;
+  phone: string;
+  notes: string;
+  createdAt: Date;
+}
+
+export interface PurchaseItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitCost: number;
+  total: number;
+}
+
+export interface Purchase {
+  id: string;
+  supplierId: string;
+  supplierName: string;
+  timestamp: Date;
+  items: PurchaseItem[];
+  total: number;
+  note: string;
+}
+
 export interface SaleVoid {
   id: string;
   saleId: string;
@@ -43,7 +69,7 @@ export interface StockMovement {
   productId: string;
   productName: string;
   quantityDelta: number;
-  type: 'sale' | 'sale_void' | 'adjustment';
+  type: 'sale' | 'sale_void' | 'adjustment' | 'purchase';
   referenceId: string;
   timestamp: Date;
   reason?: string;
@@ -60,7 +86,8 @@ export enum AppView {
   DASHBOARD = 'dashboard',
   INVENTORY = 'inventory',
   POS = 'pos',
-  SALES = 'sales'
+  SALES = 'sales',
+  PURCHASES = 'purchases'
 }
 
 export interface Category {

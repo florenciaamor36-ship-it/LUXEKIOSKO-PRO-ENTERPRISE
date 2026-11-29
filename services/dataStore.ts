@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { INITIAL_PRODUCTS } from '../constants';
-import type { Product, RegisterSession, Sale, SaleItem, SaleVoid, StockMovement } from '../types';
+import type { Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleVoid, StockMovement, Supplier } from '../types';
 
 interface MetaRecord {
   key: string;
@@ -13,6 +13,8 @@ interface KioskDB extends DBSchema {
   registers: { key: string; value: RegisterSession };
   voids: { key: string; value: SaleVoid };
   movements: { key: string; value: StockMovement };
+  suppliers: { key: string; value: Supplier };
+  purchases: { key: string; value: Purchase };
   meta: { key: string; value: MetaRecord };
 }
 
@@ -22,16 +24,18 @@ export interface KioskData {
   registers: RegisterSession[];
   voids: SaleVoid[];
   movements: StockMovement[];
+  suppliers: Supplier[];
+  purchases: Purchase[];
 }
 
 export interface KioskBackup extends KioskData {
   format: 'luxekiosko-backup';
-  version: 2;
+  version: number;
   createdAt: string;
 }
 
 const DB_NAME = 'luxekiosko-local';
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 const LEGACY_KEYS = {
   products: 'kiosk_products',
   sales: 'kiosk_sales',
@@ -57,6 +61,8 @@ function getDB() {
         if (!db.objectStoreNames.contains('registers')) db.createObjectStore('registers', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('voids')) db.createObjectStore('voids', { keyPath: 'saleId' });
         if (!db.objectStoreNames.contains('movements')) db.createObjectStore('movements', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('suppliers')) db.createObjectStore('suppliers', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('purchases')) db.createObjectStore('purchases', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
       },
     });
@@ -144,13 +150,15 @@ async function initializeDatabase(db: IDBPDatabase<KioskDB>) {
 export async function loadKioskData(): Promise<KioskData> {
   const db = await getDB();
   await initializeDatabase(db);
-  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'movements'], 'readonly');
-  const [products, sales, registers, voids, movements] = await Promise.all([
+  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'movements', 'suppliers', 'purchases'], 'readonly');
+  const [products, sales, registers, voids, movements, suppliers, purchases] = await Promise.all([
     tx.objectStore('products').getAll(),
     tx.objectStore('sales').getAll(),
     tx.objectStore('registers').getAll(),
     tx.objectStore('voids').getAll(),
     tx.objectStore('movements').getAll(),
+    tx.objectStore('suppliers').getAll(),
+    tx.objectStore('purchases').getAll(),
   ]);
   await tx.done;
   return {
@@ -159,7 +167,95 @@ export async function loadKioskData(): Promise<KioskData> {
     registers,
     voids,
     movements: movements.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
+    suppliers: suppliers.sort((a, b) => a.name.localeCompare(b.name, 'es-AR')),
+    purchases: purchases.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
   };
+}
+
+export async function saveSupplier(supplier: Supplier): Promise<void> {
+  const name = supplier.name.trim();
+  if (name.length < 2) throw new Error('El proveedor debe tener un nombre válido.');
+  if (name.length > 120 || supplier.phone.length > 80 || supplier.notes.length > 500) throw new Error('Revisá los datos: algún campo es demasiado largo.');
+  const db = await getDB();
+  const tx = db.transaction('suppliers', 'readwrite');
+  const store = tx.objectStore('suppliers');
+  const existing = await store.getAll();
+  if (existing.some(item => item.name.trim().toLocaleLowerCase('es-AR') === name.toLocaleLowerCase('es-AR'))) {
+    await tx.done;
+    throw new Error('Ya existe un proveedor con ese nombre.');
+  }
+  await store.add({ ...supplier, name });
+  await tx.done;
+}
+
+export async function receivePurchase(
+  supplierId: string,
+  requestedItems: PurchaseItem[],
+  noteInput: string,
+): Promise<Purchase> {
+  if (!requestedItems.length) throw new Error('Agregá al menos un producto a la compra.');
+  const note = noteInput.trim();
+  if (note.length > 300) throw new Error('La nota no puede superar los 300 caracteres.');
+  const quantities = new Map<string, { quantity: number; unitCost: number }>();
+  for (const item of requestedItems) {
+    if (!item.productId || !Number.isInteger(item.quantity) || item.quantity <= 0 ||
+        !Number.isFinite(item.unitCost) || item.unitCost < 0) {
+      throw new Error('Hay un producto con cantidad o costo inválido.');
+    }
+    const current = quantities.get(item.productId);
+    if (current && current.unitCost !== item.unitCost) throw new Error('Cada producto debe tener un único costo unitario por compra.');
+    quantities.set(item.productId, { quantity: (current?.quantity || 0) + item.quantity, unitCost: item.unitCost });
+  }
+
+  const db = await getDB();
+  const tx = db.transaction(['suppliers', 'products', 'purchases', 'movements'], 'readwrite');
+  try {
+    const supplier = await tx.objectStore('suppliers').get(supplierId);
+    if (!supplier) throw new Error('Seleccioná un proveedor válido.');
+    const productsStore = tx.objectStore('products');
+    const pairs = await Promise.all([...quantities.keys()].map(async id => [id, await productsStore.get(id)] as const));
+    const productsById = new Map(pairs);
+    const purchaseItems: PurchaseItem[] = [];
+    for (const [productId, quantity] of quantities) {
+      const product = productsById.get(productId);
+      if (!product) throw new Error('Un producto de la compra ya no existe.');
+      const { unitCost } = quantities.get(productId)!;
+      purchaseItems.push({ productId, productName: product.name, quantity, unitCost, total: quantity * unitCost });
+    }
+    const total = purchaseItems.reduce((sum, item) => sum + item.total, 0);
+    if (!Number.isFinite(total)) throw new Error('El total de la compra no es válido.');
+    const timestamp = new Date();
+    const purchase: Purchase = {
+      id: `COMP-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      supplierId,
+      supplierName: supplier.name,
+      timestamp,
+      items: purchaseItems,
+      total,
+      note,
+    };
+    for (const item of purchaseItems) {
+      const product = productsById.get(item.productId)!;
+      await productsStore.put({ ...product, stock: product.stock + item.quantity, cost: item.unitCost });
+      await tx.objectStore('movements').add({
+        id: `${purchase.id}:purchase:${item.productId}`,
+        productId: item.productId,
+        productName: item.productName,
+        quantityDelta: item.quantity,
+        type: 'purchase',
+        referenceId: purchase.id,
+        timestamp,
+        reason: `Compra a ${supplier.name}${note ? `: ${note}` : ''}`,
+      });
+    }
+    await tx.objectStore('purchases').add(purchase);
+    await tx.done;
+    return purchase;
+  } catch (error) {
+    try { tx.abort(); } catch { /* transaction may already have completed */ }
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
 }
 
 export async function saveProduct(product: Product): Promise<void> {
@@ -386,7 +482,7 @@ export async function createBackup(): Promise<KioskBackup> {
   const data = await loadKioskData();
   return {
     format: 'luxekiosko-backup',
-    version: 2,
+    version: 3,
     createdAt: new Date().toISOString(),
     ...data,
   };
@@ -397,7 +493,7 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 function validateBackup(value: any): asserts value is KioskBackup {
-  if (!value || value.format !== 'luxekiosko-backup' || ![1, 2].includes(value.version) ||
+  if (!value || value.format !== 'luxekiosko-backup' || ![1, 2, 3].includes(value.version) ||
       !Array.isArray(value.products) || !Array.isArray(value.sales) || !Array.isArray(value.registers)) {
     throw new Error('El archivo no es una copia válida de LuxeKiosko.');
   }
@@ -449,18 +545,38 @@ function validateBackup(value: any): asserts value is KioskBackup {
   }
   if (value.movements.some((record: any) => !record || typeof record.id !== 'string' ||
       typeof record.productId !== 'string' || typeof record.productName !== 'string' ||
-      !isFiniteNumber(record.quantityDelta) || !['sale', 'sale_void', 'adjustment'].includes(record.type) ||
+      !isFiniteNumber(record.quantityDelta) || !['sale', 'sale_void', 'adjustment', 'purchase'].includes(record.type) ||
       typeof record.referenceId !== 'string' || !Number.isFinite(new Date(record.timestamp).getTime()))) {
     throw new Error('La copia contiene un movimiento de stock con datos inválidos.');
+  }
+  if (value.version < 3) {
+    value.suppliers = [];
+    value.purchases = [];
+    value.version = 3;
+  }
+  if (!Array.isArray(value.suppliers) || !Array.isArray(value.purchases) ||
+      !uniqueIds(value.suppliers) || !uniqueIds(value.purchases)) {
+    throw new Error('La copia contiene proveedores o compras inválidos.');
+  }
+  if (value.suppliers.some((supplier: any) => typeof supplier.name !== 'string' || supplier.name.trim().length < 2 ||
+      typeof supplier.phone !== 'string' || typeof supplier.notes !== 'string' || !Number.isFinite(new Date(supplier.createdAt).getTime()))) {
+    throw new Error('La copia contiene un proveedor con datos inválidos.');
+  }
+  if (value.purchases.some((purchase: any) => typeof purchase.supplierId !== 'string' ||
+      typeof purchase.supplierName !== 'string' || !Number.isFinite(new Date(purchase.timestamp).getTime()) ||
+      !Array.isArray(purchase.items) || !isFiniteNumber(purchase.total) || typeof purchase.note !== 'string' ||
+      purchase.items.some((item: any) => typeof item.productId !== 'string' || typeof item.productName !== 'string' ||
+        !Number.isInteger(item.quantity) || item.quantity <= 0 || !isFiniteNumber(item.unitCost) || item.unitCost < 0 || !isFiniteNumber(item.total)))) {
+    throw new Error('La copia contiene una compra con datos inválidos.');
   }
 }
 
 export async function restoreBackup(backup: unknown): Promise<void> {
   validateBackup(backup);
   const db = await getDB();
-  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'movements'], 'readwrite');
+  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'movements', 'suppliers', 'purchases'], 'readwrite');
   try {
-    for (const storeName of ['products', 'sales', 'registers', 'voids', 'movements'] as const) {
+    for (const storeName of ['products', 'sales', 'registers', 'voids', 'movements', 'suppliers', 'purchases'] as const) {
       const store = tx.objectStore(storeName);
       await store.clear();
       const records = backup[storeName];
