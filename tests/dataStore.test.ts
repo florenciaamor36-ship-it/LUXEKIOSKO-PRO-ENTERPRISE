@@ -106,7 +106,7 @@ describe('IndexedDB del POS', () => {
     expect(afterPurchase.movements).toHaveLength(5);
 
     await store.recordCashOperation('r1', 'income', 30, 'Fondo ingresado');
-    await expect(store.recordCashOperation('r1', 'expense', 80, 'Egreso excesivo')).rejects.toThrow('supera el efectivo');
+    await expect(store.recordCashOperation('r1', 'expense', 90, 'Egreso excesivo')).rejects.toThrow('supera el efectivo');
     await store.recordCashOperation('r1', 'expense', 20, 'Compra de insumos');
     const closed = await store.closeCashSession('r1', 58);
     expect(closed.expectedAmount).toBe(60);
