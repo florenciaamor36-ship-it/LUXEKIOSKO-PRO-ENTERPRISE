@@ -45,7 +45,7 @@ const AIConsultant: React.FC<AIConsultantProps> = ({ products, sales }) => {
               className="bg-indigo-500 hover:bg-indigo-600 disabled:bg-slate-700 text-white px-8 py-4 rounded-[1.5rem] font-black text-lg flex items-center gap-4 transition-all shadow-xl shadow-indigo-500/20 active:scale-95"
             >
               {loading ? <Loader2 size={24} className="animate-spin" /> : <BrainCircuit size={24} />}
-              {loading ? 'Revisando configuración...' : 'Ver estado de la IA'
+              {loading ? 'Revisando configuración...' : 'Ver estado de la IA'}
             </button>
           </div>
           <div className="hidden lg:flex w-64 h-64 bg-slate-800 rounded-full items-center justify-center relative border border-slate-700/50">
