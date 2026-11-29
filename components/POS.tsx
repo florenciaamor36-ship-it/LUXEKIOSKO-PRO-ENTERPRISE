@@ -11,7 +11,7 @@ interface POSProps {
   activeRegisterId: string | null;
   onSelectRegister: (id: string | null) => void;
   onUpdateCart: (cart: SaleItem[]) => void;
-  onCompleteSale: (items: SaleItem[], paymentMethod: Sale['paymentMethod']) => Sale | null;
+  onCompleteSale: (items: SaleItem[], paymentMethod: Sale['paymentMethod']) => Promise<Sale>;
 }
 
 const POS: React.FC<POSProps> = ({ 
@@ -25,6 +25,7 @@ const POS: React.FC<POSProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<Sale['paymentMethod']>('cash');
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
+  const [processingSale, setProcessingSale] = useState(false);
   const ticketRef = useRef<HTMLDivElement>(null);
 
   const activeRegister = useMemo(() => 
@@ -91,12 +92,17 @@ const POS: React.FC<POSProps> = ({
 
   const total = useMemo(() => cart.reduce((acc, item) => acc + item.total, 0), [cart]);
 
-  const handleFinishSale = () => {
-    if (cart.length === 0) return;
-    const sale = onCompleteSale(cart, paymentMethod);
-    if (sale) {
+  const handleFinishSale = async () => {
+    if (cart.length === 0 || processingSale) return;
+    setProcessingSale(true);
+    try {
+      const sale = await onCompleteSale(cart, paymentMethod);
       setCompletedSale(sale);
       setSearchTerm('');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo registrar la venta. No se modificaron los datos.');
+    } finally {
+      setProcessingSale(false);
     }
   };
 
@@ -275,10 +281,10 @@ const POS: React.FC<POSProps> = ({
 
               <button
                 onClick={handleFinishSale}
-                disabled={cart.length === 0}
+                disabled={cart.length === 0 || processingSale}
                 className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-300 text-white py-5 rounded-[1.5rem] font-black text-lg shadow-2xl transition-all flex items-center justify-center gap-3 active:scale-95 group"
               >
-                PAGAR Y GENERAR TICKET
+                {processingSale ? 'REGISTRANDO VENTA…' : 'PAGAR Y GENERAR TICKET'}
                 <Zap size={20} className="fill-indigo-500 text-indigo-500 group-hover:scale-125 transition-transform" />
               </button>
             </div>

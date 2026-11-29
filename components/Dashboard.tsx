@@ -1,17 +1,20 @@
 
-import React from 'react';
+import React, { useRef } from 'react';
 import { Product, Sale, RegisterSession } from '../types';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Package, AlertCircle, Wallet, ArrowUpRight, ArrowDownRight, Monitor } from 'lucide-react';
+import { Package, AlertCircle, Wallet, ArrowUpRight, ArrowDownRight, Monitor, Download, Upload, Database } from 'lucide-react';
 import { formatARS } from '../utils/format';
 
 interface DashboardProps {
   products: Product[];
   sales: Sale[];
   registers: RegisterSession[];
+  onExportBackup: () => Promise<void>;
+  onImportBackup: (file: File) => Promise<void>;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => {
+const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExportBackup, onImportBackup }) => {
+  const backupInput = useRef<HTMLInputElement>(null);
   const today = new Date().setHours(0, 0, 0, 0);
   const todaySales = sales.filter(s => new Date(s.timestamp).setHours(0, 0, 0, 0) === today);
   const totalRevenue = todaySales.reduce((acc, s) => acc + s.total, 0);
@@ -64,6 +67,30 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers }) => 
           bgColor="bg-amber-50" 
         />
       </div>
+
+      <section className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-200/60">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+          <div className="flex items-start gap-4">
+            <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600"><Database size={22} /></div>
+            <div>
+              <h2 className="font-extrabold text-slate-900">Datos locales y copias de seguridad</h2>
+              <p className="text-sm text-slate-500 mt-1">Guardados en este navegador con IndexedDB. No se sincronizan con otras computadoras.</p>
+              <p className="text-xs text-amber-700 mt-2">Descargá copias periódicas y guardalas en otro dispositivo. Restaurar reemplaza los datos actuales de este navegador.</p>
+            </div>
+          </div>
+          <div className="flex gap-3 shrink-0">
+            <button type="button" onClick={onExportBackup} className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-700"><Download size={17} /> Descargar copia</button>
+            <button type="button" onClick={() => backupInput.current?.click()} className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50"><Upload size={17} /> Restaurar</button>
+            <input ref={backupInput} type="file" accept="application/json,.json" className="hidden" onChange={async event => {
+              const file = event.target.files?.[0];
+              event.target.value = '';
+              if (!file) return;
+              if (!window.confirm('Restaurar esta copia reemplazará productos, ventas y cajas guardados en este navegador. ¿Continuar?')) return;
+              await onImportBackup(file);
+            }} />
+          </div>
+        </div>
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Register Balances */}

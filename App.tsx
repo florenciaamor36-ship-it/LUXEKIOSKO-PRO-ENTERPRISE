@@ -1,125 +1,164 @@
-
-import React, { useState, useEffect } from 'react';
-import { Product, Sale, AppView, SaleItem, RegisterSession } from './types';
-import { INITIAL_PRODUCTS, NAVIGATION_ITEMS } from './constants';
+import React, { useCallback, useEffect, useState } from 'react';
+import { AppView, Product, RegisterSession, Sale, SaleItem } from './types';
+import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
 import POS from './components/POS';
 import SalesHistory from './components/SalesHistory';
 import { Toaster, toast } from 'react-hot-toast';
-
-const INITIAL_REGISTERS: RegisterSession[] = [
-  { id: '1', name: 'Terminal 01', cart: [], balance: 0 },
-  { id: '2', name: 'Terminal 02', cart: [], balance: 0 },
-  { id: '3', name: 'Terminal 03', cart: [], balance: 0 },
-  { id: '4', name: 'Terminal 04', cart: [], balance: 0 },
-  { id: '5', name: 'Terminal 05', cart: [], balance: 0 },
-];
+import {
+  commitSale,
+  createBackup,
+  loadKioskData,
+  removeProduct,
+  restoreBackup,
+  saveProduct,
+  saveRegisterCart,
+} from './services/dataStore';
 
 const App: React.FC = () => {
   const [view, setView] = useState<AppView>(AppView.DASHBOARD);
-  const [products, setProducts] = useState<Product[]>(() => {
-    const saved = localStorage.getItem('kiosk_products');
-    return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
-  });
-  const [sales, setSales] = useState<Sale[]>(() => {
-    const saved = localStorage.getItem('kiosk_sales');
-    if (!saved) return [];
-    const parsed = JSON.parse(saved);
-    return parsed.map((s: any) => ({ ...s, timestamp: new Date(s.timestamp) }));
-  });
-  const [registers, setRegisters] = useState<RegisterSession[]>(() => {
-    const saved = localStorage.getItem('kiosk_registers');
-    return saved ? JSON.parse(saved) : INITIAL_REGISTERS;
-  });
+  const [products, setProducts] = useState<Product[]>([]);
+  const [sales, setSales] = useState<Sale[]>([]);
+  const [registers, setRegisters] = useState<RegisterSession[]>([]);
   const [activeRegisterId, setActiveRegisterId] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const refreshData = useCallback(async () => {
+    const data = await loadKioskData();
+    setProducts(data.products);
+    setSales(data.sales);
+    setRegisters(data.registers);
+  }, []);
 
   useEffect(() => {
-    localStorage.setItem('kiosk_products', JSON.stringify(products));
-  }, [products]);
-
-  useEffect(() => {
-    localStorage.setItem('kiosk_sales', JSON.stringify(sales));
-  }, [sales]);
-
-  useEffect(() => {
-    localStorage.setItem('kiosk_registers', JSON.stringify(registers));
-  }, [registers]);
-
-  const addProduct = (product: Omit<Product, 'id'>) => {
-    const newProduct = { ...product, id: Date.now().toString() };
-    setProducts([...products, newProduct]);
-    toast.success('Producto agregado');
-  };
-
-  const updateProduct = (id: string, updates: Partial<Product>) => {
-    setProducts(products.map(p => p.id === id ? { ...p, ...updates } : p));
-  };
-
-  const deleteProduct = (id: string) => {
-    setProducts(products.filter(p => p.id !== id));
-    toast.error('Producto eliminado');
-  };
-
-  const updateRegisterCart = (registerId: string, newCart: SaleItem[]) => {
-    setRegisters(prev => prev.map(reg => reg.id === registerId ? { ...reg, cart: newCart } : reg));
-  };
-
-  const processSale = (registerId: string, items: SaleItem[], paymentMethod: Sale['paymentMethod']) => {
-    const saleTotal = items.reduce((acc, item) => acc + item.total, 0);
-    const newSale: Sale = {
-      id: `TK-${Date.now()}`,
-      timestamp: new Date(),
-      items,
-      total: saleTotal,
-      paymentMethod,
-      registerId
-    };
-
-    // Update stock and register balance
-    const newProducts = [...products];
-    items.forEach(item => {
-      const idx = newProducts.findIndex(p => p.id === item.productId);
-      if (idx !== -1) {
-        newProducts[idx].stock -= item.quantity;
-      }
+    let mounted = true;
+    loadKioskData().then(data => {
+      if (!mounted) return;
+      setProducts(data.products);
+      setSales(data.sales);
+      setRegisters(data.registers);
+      setReady(true);
+    }).catch(error => {
+      console.error('No se pudo abrir el almacenamiento local:', error);
+      if (!mounted) return;
+      setLoadError('No se pudo abrir la base de datos local. No sigas usando la caja hasta resolverlo.');
     });
+    return () => { mounted = false; };
+  }, []);
 
-    setProducts(newProducts);
-    setSales([...sales, newSale]);
-    
-    // Update register balance and clear cart
-    setRegisters(prev => prev.map(reg => 
-      reg.id === registerId 
-        ? { ...reg, cart: [], balance: reg.balance + saleTotal } 
-        : reg
-    ));
-
-    return newSale; // Return to show ticket
+  const addProduct = async (product: Omit<Product, 'id'>) => {
+    const newProduct = { ...product, id: crypto.randomUUID?.() || `${Date.now()}-${Math.random()}` };
+    try {
+      await saveProduct(newProduct);
+      await refreshData();
+      toast.success('Producto agregado');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el producto');
+    }
   };
+
+  const updateProduct = async (id: string, updates: Partial<Product>) => {
+    const existing = products.find(product => product.id === id);
+    if (!existing) return;
+    try {
+      await saveProduct({ ...existing, ...updates, id });
+      await refreshData();
+      toast.success('Producto actualizado');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el producto');
+    }
+  };
+
+  const deleteProduct = async (id: string) => {
+    try {
+      await removeProduct(id);
+      await refreshData();
+      toast.success('Producto eliminado');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo eliminar el producto');
+    }
+  };
+
+  const updateRegisterCart = async (registerId: string, newCart: SaleItem[]) => {
+    setRegisters(previous => previous.map(register => register.id === registerId ? { ...register, cart: newCart } : register));
+    try {
+      await saveRegisterCart(registerId, newCart);
+    } catch (error) {
+      await refreshData().catch(() => undefined);
+      toast.error(error instanceof Error ? error.message : 'No se pudo guardar el carrito');
+    }
+  };
+
+  const processSale = async (
+    registerId: string,
+    items: SaleItem[],
+    paymentMethod: Sale['paymentMethod'],
+  ): Promise<Sale> => {
+    const sale = await commitSale(registerId, items, paymentMethod);
+    await refreshData();
+    return sale;
+  };
+
+  const exportBackup = async () => {
+    try {
+      const backup = await createBackup();
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `luxekiosko-copia-${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
+      URL.revokeObjectURL(url);
+      toast.success('Copia descargada. Guardala también fuera de este equipo.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo crear la copia');
+    }
+  };
+
+  const importBackup = async (file: File) => {
+    try {
+      if (file.size > 20 * 1024 * 1024) throw new Error('La copia supera el máximo permitido de 20 MB.');
+      const parsed = JSON.parse(await file.text());
+      await restoreBackup(parsed);
+      await refreshData();
+      setActiveRegisterId(null);
+      toast.success('Copia restaurada correctamente');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo restaurar la copia');
+    }
+  };
+
+  if (loadError) {
+    return <div className="min-h-screen grid place-items-center bg-slate-50 p-6"><div role="alert" className="max-w-xl rounded-3xl border border-rose-200 bg-white p-8 text-center text-rose-800 shadow">{loadError}</div></div>;
+  }
+  if (!ready) {
+    return <div className="min-h-screen grid place-items-center bg-slate-50 text-slate-600 font-semibold">Cargando los datos locales…</div>;
+  }
 
   const renderView = () => {
     switch (view) {
       case AppView.DASHBOARD:
-        return <Dashboard products={products} sales={sales} registers={registers} />;
+        return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
       case AppView.INVENTORY:
         return <Inventory products={products} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} />;
       case AppView.POS:
         return (
-          <POS 
-            products={products} 
+          <POS
+            products={products}
             registers={registers}
             activeRegisterId={activeRegisterId}
             onSelectRegister={setActiveRegisterId}
             onUpdateCart={(cart) => activeRegisterId && updateRegisterCart(activeRegisterId, cart)}
-            onCompleteSale={(items, method) => activeRegisterId ? processSale(activeRegisterId, items, method) : null} 
+            onCompleteSale={(items, method) => activeRegisterId ? processSale(activeRegisterId, items, method) : Promise.reject(new Error('Elegí una caja antes de cobrar.'))}
           />
         );
       case AppView.SALES:
         return <SalesHistory sales={sales} />;
       default:
-        return <Dashboard products={products} sales={sales} registers={registers} />;
+        return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
     }
   };
 
@@ -127,9 +166,7 @@ const App: React.FC = () => {
     <div className="flex min-h-screen bg-slate-50">
       <Sidebar currentView={view} onViewChange={setView} items={NAVIGATION_ITEMS} />
       <main className="flex-1 p-4 md:p-8 overflow-y-auto max-h-screen">
-        <div className="max-w-[1600px] mx-auto">
-          {renderView()}
-        </div>
+        <div className="max-w-[1600px] mx-auto">{renderView()}</div>
       </main>
       <Toaster position="top-center" />
     </div>

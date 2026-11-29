@@ -6,16 +6,23 @@ El archivo `app.py` de la publicación original es un ZIP convencional con conte
 
 ## Funcionalidad observada en código
 
-- Panel, POS, inventario, historial de ventas y consultor IA.
-- El POS arma carritos por terminal simulada, calcula totales, registra métodos de pago y descuenta unidades del inventario en el estado del navegador.
-- Productos, ventas y cajas se guardan en `localStorage`.
+- El código extraído originalmente incluía Panel, POS, inventario, historial de ventas y consultor IA; el consultor se quitó por pedido en esta rama.
+- El POS original armaba carritos por terminal simulada y registraba métodos de pago; en esta rama los datos persistentes ahora viven en IndexedDB local y las ventas usan una transacción para venta, stock y caja.
+- Antes de la etapa de persistencia, productos, ventas y cajas se guardaban en `localStorage`; esos valores se migran una vez al abrir la nueva versión.
 - La impresión utiliza el diálogo `window.print()` del navegador.
 - A pedido de la usuaria, la copia de trabajo ya no incluye el Consultor IA ni código de conexión a Gemini; esa función era opcional y no es necesaria para la caja.
 
+## Etapa de persistencia agregada en esta rama
+
+- IndexedDB local, con migración automática inicial desde los tres valores `localStorage` antiguos.
+- La venta valida caja, productos y stock actuales; escritura de venta, stock y saldo se realiza en una transacción IndexedDB.
+- Botones de exportar/restaurar copia JSON desde el Panel; la restauración valida el formato, pide confirmación y reemplaza los tres conjuntos dentro de una transacción.
+
 ## Límites y verificaciones pendientes
 
-- `localStorage` no comparte información entre dispositivos, no ofrece concurrencia y no reemplaza backups.
-- No hay cuentas/roles, backend, migraciones, compras/proveedores, cierre real de caja ni conexión confirmada con impresoras térmicas.
+- IndexedDB solo persiste en el mismo perfil de navegador/dispositivo; no es sincronización entre cajas ni respaldo por sí sola.
+- La base y el archivo JSON no están cifrados; las copias pueden incluir datos de ventas e inventario y deben guardarse en un lugar privado.
+- No hay cuentas/roles, backend, compras/proveedores, cierre real de caja ni conexión confirmada con impresoras térmicas.
 - No se encontró integración de factura electrónica ARCA.
 - La interfaz original depende de Tailwind y Google Fonts por CDN.
 - No había manifiesto npm ni workflow de compilación. La compilación de esta rama se validará mediante GitHub Actions; el contenedor de trabajo no tiene Node.js/npm instalados.
