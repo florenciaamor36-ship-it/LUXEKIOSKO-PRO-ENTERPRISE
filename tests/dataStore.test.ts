@@ -150,7 +150,7 @@ describe('IndexedDB del POS', () => {
     expect(restored.registers[0].balance).toBe(158);
     expect(restored.voids).toHaveLength(1);
     expect(restored.saleReturns).toHaveLength(2);
-    expect(restored.movements).toHaveLength(6);
+    expect(restored.movements).toHaveLength(7);
     expect(restored.suppliers).toHaveLength(1);
     expect(restored.purchases).toHaveLength(1);
     expect(restored.cashSessions).toHaveLength(1);
