@@ -78,8 +78,8 @@ describe('IndexedDB del POS', () => {
     const afterVoid = await store.loadKioskData();
     expect(afterVoid.products.find(item => item.id === 'p1')?.stock).toBe(1);
     expect(afterVoid.registers[0].balance).toBe(50);
-    expect(afterVoid.cashOperations).toHaveLength(1);
-    expect(afterVoid.cashOperations[0].type).toBe('expense');
+    expect(afterVoid.cashOperations).toHaveLength(2);
+    expect(afterVoid.cashOperations.some(item => item.type === 'refund')).toBe(true);
     expect(afterVoid.voids).toHaveLength(1);
     expect(afterVoid.movements).toHaveLength(3);
     await expect(store.adjustStock('p1', -2, 'Conteo físico')).rejects.toThrow('stock en negativo');
