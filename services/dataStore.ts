@@ -216,10 +216,10 @@ export async function receivePurchase(
     const pairs = await Promise.all([...quantities.keys()].map(async id => [id, await productsStore.get(id)] as const));
     const productsById = new Map(pairs);
     const purchaseItems: PurchaseItem[] = [];
-    for (const [productId, quantity] of quantities) {
+    for (const [productId, purchaseQuantity] of quantities) {
       const product = productsById.get(productId);
       if (!product) throw new Error('Un producto de la compra ya no existe.');
-      const { unitCost } = quantities.get(productId)!;
+      const { quantity, unitCost } = purchaseQuantity;
       purchaseItems.push({ productId, productName: product.name, quantity, unitCost, total: quantity * unitCost });
     }
     const total = purchaseItems.reduce((sum, item) => sum + item.total, 0);
