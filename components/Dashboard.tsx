@@ -1,6 +1,7 @@
 
 import React, { useRef } from 'react';
-import { Product, Sale, RegisterSession } from '../types';
+import { Product, Sale, SaleReturn, SaleVoid, RegisterSession } from '../types';
+import { netSalesForDay } from '../utils/revenue';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { Package, AlertCircle, Wallet, ArrowUpRight, ArrowDownRight, Monitor, Download, Upload, Database } from 'lucide-react';
 import { formatARS } from '../utils/format';
@@ -8,16 +9,17 @@ import { formatARS } from '../utils/format';
 interface DashboardProps {
   products: Product[];
   sales: Sale[];
+  voids: SaleVoid[];
+  returns: SaleReturn[];
   registers: RegisterSession[];
   onExportBackup: () => Promise<void>;
   onImportBackup: (file: File) => Promise<void>;
 }
 
-const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExportBackup, onImportBackup }) => {
+const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, registers, onExportBackup, onImportBackup }) => {
   const backupInput = useRef<HTMLInputElement>(null);
-  const today = new Date().setHours(0, 0, 0, 0);
-  const todaySales = sales.filter(s => new Date(s.timestamp).setHours(0, 0, 0, 0) === today);
-  const totalRevenue = todaySales.reduce((acc, s) => acc + s.total, 0);
+  const today = new Date();
+  const totalRevenue = netSalesForDay(today, sales, voids, returns);
   
   const lowStockProducts = products.filter(p => p.stock <= p.minStock);
   
@@ -25,9 +27,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
     const dayStr = d.toLocaleDateString('es-AR', { weekday: 'short' });
-    const dayTotal = sales
-      .filter(s => new Date(s.timestamp).toDateString() === d.toDateString())
-      .reduce((acc, s) => acc + s.total, 0);
+    const dayTotal = netSalesForDay(d, sales, voids, returns);
     return { name: dayStr, total: dayTotal };
   });
 
@@ -35,12 +35,12 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
     <div className="space-y-8 pb-10">
       <header>
         <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Panel de Control</h1>
-        <p className="text-slate-500 font-medium">Resumen global de ventas e inventario</p>
+        <p className="text-slate-500 font-medium">Resumen de ventas netas, stock y cajas en este dispositivo</p>
       </header>
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard 
-          title="Ventas del Día" 
+          title="Ventas netas del día" 
           value={formatARS(totalRevenue)}
           icon={<Wallet size={20} className="text-emerald-600" />} 
           bgColor="bg-emerald-50" 
@@ -120,7 +120,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
 
         {/* Performance Chart */}
         <div className="lg:col-span-2 bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
-          <h3 className="text-xl font-extrabold text-slate-900 mb-8">Volumen de Ventas (7D)</h3>
+          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Ventas netas (7 días)</h3>
+          <p className="mb-8 text-xs text-slate-500">Cada día resta anulaciones y devoluciones registradas en esa fecha.</p>
           <div className="h-[300px] w-full">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={dailyData}>

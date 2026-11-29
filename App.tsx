@@ -275,7 +275,7 @@ const App: React.FC = () => {
   const renderView = () => {
     switch (view) {
       case AppView.DASHBOARD:
-        return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
+        return <Dashboard products={products} sales={sales} voids={voids} returns={saleReturns} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
       case AppView.INVENTORY:
         return <Inventory products={products} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} onAdjustStock={changeStock} />;
       case AppView.POS:
@@ -298,7 +298,7 @@ const App: React.FC = () => {
       case AppView.SUPPLIER_ACCOUNTS:
         return <SupplierAccount purchases={purchases} payments={supplierPayments} onPay={paySupplier} />;
       default:
-        return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
+        return <Dashboard products={products} sales={sales} voids={voids} returns={saleReturns} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
     }
   };
 
