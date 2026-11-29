@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleVoid, Supplier } from './types';
+import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleVoid, Supplier } from './types';
 import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -15,6 +15,7 @@ import {
   receivePurchase,
   saveSupplier,
   openCashSession,
+  refundSale,
   recordCashOperation,
   closeCashSession,
   createBackup,
@@ -32,6 +33,7 @@ const App: React.FC = () => {
   const [sales, setSales] = useState<Sale[]>([]);
   const [registers, setRegisters] = useState<RegisterSession[]>([]);
   const [voids, setVoids] = useState<SaleVoid[]>([]);
+  const [saleReturns, setSaleReturns] = useState<SaleReturn[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [cashSessions, setCashSessions] = useState<CashSession[]>([]);
@@ -46,6 +48,7 @@ const App: React.FC = () => {
     setSales(data.sales);
     setRegisters(data.registers);
     setVoids(data.voids);
+    setSaleReturns(data.saleReturns);
     setSuppliers(data.suppliers);
     setPurchases(data.purchases);
     setCashSessions(data.cashSessions);
@@ -60,6 +63,7 @@ const App: React.FC = () => {
       setSales(data.sales);
       setRegisters(data.registers);
       setVoids(data.voids);
+      setSaleReturns(data.saleReturns);
       setSuppliers(data.suppliers);
       setPurchases(data.purchases);
       setCashSessions(data.cashSessions);
@@ -193,6 +197,19 @@ const App: React.FC = () => {
     }
   };
 
+  const processRefund = async (saleId: string, items: Array<{ productId: string; quantity: number; restock: boolean }>, reason: string) => {
+    try {
+      const record = await refundSale(saleId, items, reason);
+      await refreshData();
+      toast.success(record.externalRefundPending
+        ? 'Devolución anotada; el reintegro de tarjeta/transferencia debe hacerse fuera del POS.'
+        : 'Devolución registrada en caja e inventario.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo registrar la devolución');
+      throw error;
+    }
+  };
+
   const cancelSale = async (saleId: string, reason: string) => {
     try {
       await voidSale(saleId, reason);
@@ -257,7 +274,7 @@ const App: React.FC = () => {
           />
         );
       case AppView.SALES:
-        return <SalesHistory sales={sales} voids={voids} onVoidSale={cancelSale} />;
+        return <SalesHistory sales={sales} voids={voids} returns={saleReturns} onVoidSale={cancelSale} onRefund={processRefund} />;
       case AppView.PURCHASES:
         return <Purchases products={products} suppliers={suppliers} purchases={purchases} onAddSupplier={addSupplier} onReceivePurchase={receiveStockPurchase} />;
       case AppView.CASH:

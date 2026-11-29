@@ -30,6 +30,28 @@ export interface Sale {
   change?: number;
 }
 
+export interface SaleReturnItem {
+  productId: string;
+  productName: string;
+  quantity: number;
+  unitPrice: number;
+  total: number;
+  restock: boolean;
+}
+
+export interface SaleReturn {
+  id: string;
+  saleId: string;
+  registerId: string;
+  cashSessionId?: string;
+  timestamp: Date;
+  reason: string;
+  paymentMethod: Sale['paymentMethod'];
+  items: SaleReturnItem[];
+  total: number;
+  externalRefundPending: boolean;
+}
+
 export interface Supplier {
   id: string;
   name: string;
@@ -70,7 +92,7 @@ export interface StockMovement {
   productId: string;
   productName: string;
   quantityDelta: number;
-  type: 'sale' | 'sale_void' | 'adjustment' | 'purchase';
+  type: 'sale' | 'sale_void' | 'sale_return' | 'adjustment' | 'purchase';
   referenceId: string;
   timestamp: Date;
   reason?: string;

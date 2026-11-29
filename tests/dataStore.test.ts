@@ -71,6 +71,13 @@ describe('IndexedDB del POS', () => {
     }], 'card');
     const afterCardSale = await store.loadKioskData();
     expect(afterCardSale.registers[0].balance).toBe(150); // Tarjeta no suma efectivo al cajón.
+    const cardSale = afterCardSale.sales.find(item => item.paymentMethod === 'card')!;
+    const partialReturn = await store.refundSale(cardSale.id, [{ productId: 'p2', quantity: 1, restock: true }], 'Producto devuelto');
+    expect(partialReturn.total).toBe(200);
+    expect(partialReturn.externalRefundPending).toBe(true);
+    await expect(store.refundSale(cardSale.id, [{ productId: 'p2', quantity: 1, restock: false }], 'Segundo intento'))
+      .rejects.toThrow('cantidad disponible');
+    await expect(store.voidSale(cardSale.id, 'Anulación posterior')).rejects.toThrow('devolución parcial');
 
     const audit = await store.voidSale(sale.id, 'Venta de prueba anulada');
     expect(audit.saleId).toBe(sale.id);
@@ -81,7 +88,9 @@ describe('IndexedDB del POS', () => {
     expect(afterVoid.cashOperations).toHaveLength(2);
     expect(afterVoid.cashOperations.some(item => item.type === 'refund')).toBe(true);
     expect(afterVoid.voids).toHaveLength(1);
-    expect(afterVoid.movements).toHaveLength(3);
+    expect(afterVoid.movements).toHaveLength(4);
+    expect(afterVoid.saleReturns).toHaveLength(1);
+    expect(afterVoid.saleReturns[0].externalRefundPending).toBe(true);
     await expect(store.adjustStock('p1', -2, 'Conteo físico')).rejects.toThrow('stock en negativo');
     await store.adjustStock('p1', 2, 'Conteo físico');
     const afterAdjustment = await store.loadKioskData();
@@ -103,37 +112,49 @@ describe('IndexedDB del POS', () => {
     expect(afterPurchase.purchases).toHaveLength(1);
     expect(afterPurchase.suppliers).toHaveLength(1);
     expect(afterPurchase.movements[0].type).toBe('purchase');
-    expect(afterPurchase.movements).toHaveLength(5);
+    expect(afterPurchase.movements).toHaveLength(6);
+
+    const cashSale = await store.commitSale('r1', [{
+      productId: 'p1', name: product.name, quantity: 2, price: 1, total: 2,
+    }], 'cash', 200);
+    expect(cashSale.total).toBe(200);
+    const cashReturn = await store.refundSale(cashSale.id, [{ productId: 'p1', quantity: 1, restock: false }], 'Devolución sin reposición');
+    expect(cashReturn.total).toBe(100);
+    expect(cashReturn.externalRefundPending).toBe(false);
+    const afterCashReturn = await store.loadKioskData();
+    expect(afterCashReturn.registers[0].balance).toBe(150);
+    expect(afterCashReturn.products.find(item => item.id === 'p1')?.stock).toBe(4);
 
     await store.recordCashOperation('r1', 'income', 30, 'Fondo ingresado');
     await expect(store.recordCashOperation('r1', 'expense', 90, 'Egreso excesivo')).rejects.toThrow('supera el efectivo');
     await store.recordCashOperation('r1', 'expense', 20, 'Compra de insumos');
-    const closed = await store.closeCashSession('r1', 58);
-    expect(closed.expectedAmount).toBe(60);
-    expect(closed.countedAmount).toBe(58);
+    const closed = await store.closeCashSession('r1', 158);
+    expect(closed.expectedAmount).toBe(160);
+    expect(closed.countedAmount).toBe(158);
     expect(closed.difference).toBe(-2);
     expect(closed.status).toBe('closed');
     await expect(store.commitSale('r1', [{ productId: 'p2', name: secondProduct.name, quantity: 1, price: 200, total: 200 }], 'cash'))
       .rejects.toThrow('Abrí el turno de caja');
     const cashData = await store.loadKioskData();
     expect(cashData.cashSessions).toHaveLength(1);
-    expect(cashData.cashOperations).toHaveLength(4); // Venta, devolución por anulación, ingreso y egreso
+    expect(cashData.cashOperations).toHaveLength(6); // Ventas, devoluciones, ingreso y egreso
 
     const backup = await store.createBackup();
     await store.saveProduct({ ...product, name: 'Cambio temporal', stock: 9 });
     await store.restoreBackup(backup);
     const restored = await store.loadKioskData();
     expect(restored.products.find(item => item.id === 'p1')?.name).toBe(product.name);
-    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(6);
+    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(4);
     expect(restored.products.find(item => item.id === 'p1')?.cost).toBe(60);
     expect(restored.sales).toHaveLength(2);
-    expect(restored.registers[0].balance).toBe(58);
+    expect(restored.registers[0].balance).toBe(158);
     expect(restored.voids).toHaveLength(1);
-    expect(restored.movements).toHaveLength(5);
+    expect(restored.saleReturns).toHaveLength(2);
+    expect(restored.movements).toHaveLength(6);
     expect(restored.suppliers).toHaveLength(1);
     expect(restored.purchases).toHaveLength(1);
     expect(restored.cashSessions).toHaveLength(1);
-    expect(restored.cashOperations).toHaveLength(4);
+    expect(restored.cashOperations).toHaveLength(6);
     expect(restored.cashSessions[0].difference).toBe(-2);
   });
 });

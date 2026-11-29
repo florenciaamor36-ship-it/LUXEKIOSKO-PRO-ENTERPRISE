@@ -1,18 +1,50 @@
-import React from 'react';
-import { Sale, SaleVoid } from '../types';
-import { Clock, CreditCard, Banknote, Landmark, Ban, ShieldCheck } from 'lucide-react';
+import React, { useState } from 'react';
+import { Sale, SaleReturn, SaleVoid } from '../types';
+import { Clock, CreditCard, Banknote, Landmark, Ban, ShieldCheck, RotateCcw, X } from 'lucide-react';
 import { formatARS } from '../utils/format';
 import { toast } from 'react-hot-toast';
 
 interface SalesHistoryProps {
   sales: Sale[];
   voids: SaleVoid[];
+  returns: SaleReturn[];
   onVoidSale: (saleId: string, reason: string) => Promise<void>;
+  onRefund: (saleId: string, items: Array<{ productId: string; quantity: number; restock: boolean }>, reason: string) => Promise<void>;
 }
 
-const SalesHistory: React.FC<SalesHistoryProps> = ({ sales, voids, onVoidSale }) => {
+const SalesHistory: React.FC<SalesHistoryProps> = ({ sales, voids, returns, onVoidSale, onRefund }) => {
+  const [refundSale, setRefundSale] = useState<Sale | null>(null);
+  const [returnQuantities, setReturnQuantities] = useState<Record<string, number>>({});
+  const [restockFlags, setRestockFlags] = useState<Record<string, boolean>>({});
+  const [returnReason, setReturnReason] = useState('');
+  const [savingReturn, setSavingReturn] = useState(false);
   const sortedSales = [...sales].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
   const voidBySale = new Map(voids.map(record => [record.saleId, record]));
+  const returnedQuantities = new Map<string, number>();
+  for (const record of returns) for (const item of record.items) {
+    const key = `${record.saleId}:${item.productId}`;
+    returnedQuantities.set(key, (returnedQuantities.get(key) || 0) + item.quantity);
+  }
+  const refundTotal = refundSale?.items.reduce((sum, item) => sum + (returnQuantities[item.productId] || 0) * item.price, 0) || 0;
+
+  const openRefund = (sale: Sale) => {
+    setRefundSale(sale);
+    setReturnQuantities({});
+    setRestockFlags(Object.fromEntries(sale.items.map(item => [item.productId, true])));
+    setReturnReason('');
+  };
+
+  const submitRefund = async () => {
+    if (!refundSale || returnReason.trim().length < 5 || savingReturn) return;
+    const items = refundSale.items.map(item => ({ productId: item.productId, quantity: returnQuantities[item.productId] || 0, restock: restockFlags[item.productId] ?? true })).filter(item => item.quantity > 0);
+    if (!items.length) { toast.error('Indicá al menos una cantidad a devolver.'); return; }
+    setSavingReturn(true);
+    try {
+      await onRefund(refundSale.id, items, returnReason);
+      setRefundSale(null);
+    } catch { /* The parent displays the specific error; keep the form open. */ }
+    finally { setSavingReturn(false); }
+  };
 
   const getPaymentIcon = (method: Sale['paymentMethod']) => {
     switch (method) {
@@ -101,9 +133,15 @@ const SalesHistory: React.FC<SalesHistoryProps> = ({ sales, voids, onVoidSale })
                           <p>{new Date(voidRecord.timestamp).toLocaleString('es-AR')}</p>
                         </div>
                       ) : (
-                        <button type="button" onClick={() => requestVoid(sale)} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">
-                          <Ban size={14} /> Anular venta
-                        </button>
+                        <div className="flex flex-col items-end gap-2">
+                          <button type="button" onClick={() => openRefund(sale)} className="inline-flex items-center gap-2 rounded-lg border border-amber-200 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-50">
+                            <RotateCcw size={14} /> Devolución parcial
+                          </button>
+                          <button type="button" onClick={() => requestVoid(sale)} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">
+                            <Ban size={14} /> Anular venta completa
+                          </button>
+                          {returns.filter(record => record.saleId === sale.id).map(record => <p key={record.id} className="max-w-xs text-left text-[10px] text-amber-800">Dev. {formatARS(record.total)} · {record.reason}{record.externalRefundPending ? ' · reembolso externo pendiente' : ''}</p>)}
+                        </div>
                       )}
                     </td>
                   </tr>
@@ -114,6 +152,36 @@ const SalesHistory: React.FC<SalesHistoryProps> = ({ sales, voids, onVoidSale })
           </table>
         </div>
       </div>
+
+      {refundSale && (
+        <div className="fixed inset-0 z-[120] grid place-items-center bg-slate-950/60 p-4" role="dialog" aria-modal="true" aria-label="Registrar devolución parcial">
+          <div className="w-full max-w-2xl rounded-3xl bg-white p-6 shadow-2xl md:p-8">
+            <div className="flex items-start justify-between gap-4">
+              <div><h2 className="text-xl font-black text-slate-900">Devolución parcial</h2><p className="mt-1 text-xs text-slate-500">Venta {refundSale.id} · {getPaymentLabel(refundSale.paymentMethod)}</p></div>
+              <button type="button" onClick={() => setRefundSale(null)} className="rounded-lg p-2 text-slate-500 hover:bg-slate-100" aria-label="Cerrar"><X size={20} /></button>
+            </div>
+            {refundSale.paymentMethod !== 'cash' && <p className="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">El POS anotará la devolución, pero el reintegro de {getPaymentLabel(refundSale.paymentMethod).toLowerCase()} se debe realizar por fuera del sistema.</p>}
+            <div className="mt-5 space-y-3">
+              {refundSale.items.map(item => {
+                const returned = returnedQuantities.get(`${refundSale.id}:${item.productId}`) || 0;
+                const remaining = item.quantity - returned;
+                return <div key={item.productId} className="grid grid-cols-1 gap-3 rounded-xl border border-slate-100 p-4 md:grid-cols-[1fr_90px_1.3fr] md:items-center">
+                  <div><p className="font-bold text-slate-800">{item.name}</p><p className="text-xs text-slate-500">Compradas: {item.quantity} · Ya devueltas: {returned} · {formatARS(item.price)} c/u</p></div>
+                  <input aria-label={`Cantidad devuelta de ${item.name}`} type="number" min="0" max={remaining} step="1" value={returnQuantities[item.productId] ?? 0} disabled={remaining === 0} onChange={event => setReturnQuantities({ ...returnQuantities, [item.productId]: Math.min(remaining, Math.max(0, Number(event.target.value))) })} className="w-full rounded-lg border border-slate-200 px-3 py-2" />
+                  <label className="flex items-center gap-2 text-xs text-slate-700"><input type="checkbox" checked={restockFlags[item.productId] ?? true} onChange={event => setRestockFlags({ ...restockFlags, [item.productId]: event.target.checked })} /> Reponer unidades recibidas en inventario</label>
+                </div>;
+              })}
+            </div>
+            <label className="mt-4 block text-sm font-bold text-slate-700">Motivo obligatorio
+              <textarea value={returnReason} onChange={event => setReturnReason(event.target.value)} maxLength={300} rows={2} className="mt-2 w-full rounded-xl border border-slate-200 p-3 font-normal" placeholder="Ej.: producto dañado, cambio o devolución del cliente" />
+            </label>
+            <div className="mt-5 flex flex-col-reverse justify-between gap-3 sm:flex-row sm:items-center">
+              <p className="text-lg font-black text-slate-900">Reintegro registrado: {formatARS(refundTotal)}</p>
+              <button type="button" disabled={savingReturn || refundTotal <= 0 || returnReason.trim().length < 5} onClick={submitRefund} className="rounded-xl bg-amber-600 px-5 py-3 font-bold text-white disabled:opacity-40">{savingReturn ? 'Guardando…' : 'Confirmar devolución'}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
