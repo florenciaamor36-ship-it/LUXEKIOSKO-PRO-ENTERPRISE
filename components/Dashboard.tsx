@@ -85,7 +85,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
               const file = event.target.files?.[0];
               event.target.value = '';
               if (!file) return;
-              if (!window.confirm('Restaurar esta copia reemplazará los datos guardados en este navegador, incluidas ventas, caja, compras y proveedores. ¿Continuar?')) return;
+              if (!window.confirm('Restaurar esta copia reemplazará los datos guardados en este navegador, incluidas ventas, caja, devoluciones, compras, pagos y proveedores. ¿Continuar?')) return;
               await onImportBackup(file);
             }} />
           </div>

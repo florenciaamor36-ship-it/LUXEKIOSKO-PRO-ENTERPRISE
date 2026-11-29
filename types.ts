@@ -78,6 +78,18 @@ export interface Purchase {
   note: string;
 }
 
+export interface SupplierPayment {
+  id: string;
+  purchaseId: string;
+  supplierId: string;
+  supplierName: string;
+  timestamp: Date;
+  amount: number;
+  method: 'cash' | 'transfer' | 'card' | 'other';
+  cashSessionId?: string;
+  note: string;
+}
+
 export interface SaleVoid {
   id: string;
   saleId: string;
@@ -115,7 +127,7 @@ export interface CashOperation {
   id: string;
   registerId: string;
   cashSessionId: string;
-  type: 'income' | 'expense' | 'sale' | 'refund';
+  type: 'income' | 'expense' | 'sale' | 'refund' | 'supplier_payment';
   amount: number;
   reason: string;
   timestamp: Date;
@@ -134,7 +146,8 @@ export enum AppView {
   POS = 'pos',
   SALES = 'sales',
   PURCHASES = 'purchases',
-  CASH = 'cash'
+  CASH = 'cash',
+  SUPPLIER_ACCOUNTS = 'supplier-accounts'
 }
 
 export interface Category {

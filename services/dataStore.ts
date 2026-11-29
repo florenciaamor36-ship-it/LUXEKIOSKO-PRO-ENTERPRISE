@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { INITIAL_PRODUCTS } from '../constants';
-import type { CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleReturnItem, SaleVoid, StockMovement, Supplier } from '../types';
+import type { CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleReturnItem, SaleVoid, StockMovement, Supplier, SupplierPayment } from '../types';
 
 interface MetaRecord {
   key: string;
@@ -16,6 +16,7 @@ interface KioskDB extends DBSchema {
   movements: { key: string; value: StockMovement };
   suppliers: { key: string; value: Supplier };
   purchases: { key: string; value: Purchase };
+  supplierPayments: { key: string; value: SupplierPayment };
   cashSessions: { key: string; value: CashSession };
   cashOperations: { key: string; value: CashOperation };
   meta: { key: string; value: MetaRecord };
@@ -30,6 +31,7 @@ export interface KioskData {
   movements: StockMovement[];
   suppliers: Supplier[];
   purchases: Purchase[];
+  supplierPayments: SupplierPayment[];
   cashSessions: CashSession[];
   cashOperations: CashOperation[];
 }
@@ -41,7 +43,7 @@ export interface KioskBackup extends KioskData {
 }
 
 const DB_NAME = 'luxekiosko-local';
-const DB_VERSION = 5;
+const DB_VERSION = 6;
 const LEGACY_KEYS = {
   products: 'kiosk_products',
   sales: 'kiosk_sales',
@@ -70,6 +72,7 @@ function getDB() {
         if (!db.objectStoreNames.contains('movements')) db.createObjectStore('movements', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('suppliers')) db.createObjectStore('suppliers', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('purchases')) db.createObjectStore('purchases', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('supplierPayments')) db.createObjectStore('supplierPayments', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('cashSessions')) db.createObjectStore('cashSessions', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('cashOperations')) db.createObjectStore('cashOperations', { keyPath: 'id' });
         if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
@@ -159,8 +162,8 @@ async function initializeDatabase(db: IDBPDatabase<KioskDB>) {
 export async function loadKioskData(): Promise<KioskData> {
   const db = await getDB();
   await initializeDatabase(db);
-  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'saleReturns', 'movements', 'suppliers', 'purchases', 'cashSessions', 'cashOperations'], 'readonly');
-  const [products, sales, registers, voids, saleReturns, movements, suppliers, purchases, cashSessions, cashOperations] = await Promise.all([
+  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'saleReturns', 'movements', 'suppliers', 'purchases', 'supplierPayments', 'cashSessions', 'cashOperations'], 'readonly');
+  const [products, sales, registers, voids, saleReturns, movements, suppliers, purchases, supplierPayments, cashSessions, cashOperations] = await Promise.all([
     tx.objectStore('products').getAll(),
     tx.objectStore('sales').getAll(),
     tx.objectStore('registers').getAll(),
@@ -169,6 +172,7 @@ export async function loadKioskData(): Promise<KioskData> {
     tx.objectStore('movements').getAll(),
     tx.objectStore('suppliers').getAll(),
     tx.objectStore('purchases').getAll(),
+    tx.objectStore('supplierPayments').getAll(),
     tx.objectStore('cashSessions').getAll(),
     tx.objectStore('cashOperations').getAll(),
   ]);
@@ -182,6 +186,7 @@ export async function loadKioskData(): Promise<KioskData> {
     movements: movements.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     suppliers: suppliers.sort((a, b) => a.name.localeCompare(b.name, 'es-AR')),
     purchases: purchases.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
+    supplierPayments: supplierPayments.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     cashSessions: cashSessions.sort((a, b) => new Date(b.openedAt).getTime() - new Date(a.openedAt).getTime()),
     cashOperations: cashOperations.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
   };
@@ -266,6 +271,72 @@ export async function receivePurchase(
     await tx.objectStore('purchases').add(purchase);
     await tx.done;
     return purchase;
+  } catch (error) {
+    try { tx.abort(); } catch { /* transaction may already have completed */ }
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
+}
+
+export async function recordSupplierPayment(
+  purchaseId: string,
+  amount: number,
+  method: SupplierPayment['method'],
+  noteInput = '',
+): Promise<SupplierPayment> {
+  if (!Number.isFinite(amount) || amount <= 0) throw new Error('El importe del pago debe ser mayor que cero.');
+  if (!['cash', 'transfer', 'card', 'other'].includes(method)) throw new Error('El medio de pago no es válido.');
+  const note = noteInput.trim();
+  if (note.length > 300) throw new Error('La referencia no puede superar los 300 caracteres.');
+  const db = await getDB();
+  const tx = db.transaction(['purchases', 'supplierPayments', 'registers', 'cashSessions', 'cashOperations'], 'readwrite');
+  try {
+    const purchase = await tx.objectStore('purchases').get(purchaseId);
+    if (!purchase) throw new Error('No se encontró la compra.');
+    const existingPayments = (await tx.objectStore('supplierPayments').getAll()).filter(payment => payment.purchaseId === purchaseId);
+    const paid = existingPayments.reduce((sum, payment) => sum + payment.amount, 0);
+    const due = purchase.total - paid;
+    if (amount > due + 0.005) throw new Error(`El pago supera el saldo pendiente de ${due.toLocaleString('es-AR')}.`);
+
+    let cashSession: CashSession | undefined;
+    let register: RegisterSession | undefined;
+    if (method === 'cash') {
+      const [registers, sessions] = await Promise.all([
+        tx.objectStore('registers').getAll(), tx.objectStore('cashSessions').getAll(),
+      ]);
+      cashSession = sessions.find(session => session.status === 'open');
+      if (!cashSession) throw new Error('Para pagar en efectivo, abrí un turno de caja.');
+      register = registers.find(item => item.id === cashSession!.registerId);
+      if (!register) throw new Error('No se encontró la caja del turno abierto.');
+      if (register.balance < amount) throw new Error('El efectivo esperado no alcanza para este pago.');
+    }
+    const timestamp = new Date();
+    const payment: SupplierPayment = {
+      id: `PAGPROV-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      purchaseId,
+      supplierId: purchase.supplierId,
+      supplierName: purchase.supplierName,
+      timestamp,
+      amount,
+      method,
+      ...(cashSession ? { cashSessionId: cashSession.id } : {}),
+      note,
+    };
+    await tx.objectStore('supplierPayments').add(payment);
+    if (method === 'cash' && cashSession && register) {
+      await tx.objectStore('registers').put({ ...register, balance: register.balance - amount });
+      await tx.objectStore('cashOperations').add({
+        id: `PAGPROV-CAJA-${payment.id}`,
+        registerId: register.id,
+        cashSessionId: cashSession.id,
+        type: 'supplier_payment',
+        amount,
+        reason: `Pago a ${purchase.supplierName} por compra ${purchaseId}${note ? `: ${note}` : ''}`,
+        timestamp,
+      });
+    }
+    await tx.done;
+    return payment;
   } catch (error) {
     try { tx.abort(); } catch { /* transaction may already have completed */ }
     await tx.done.catch(() => undefined);
@@ -734,7 +805,7 @@ export async function createBackup(): Promise<KioskBackup> {
   const data = await loadKioskData();
   return {
     format: 'luxekiosko-backup',
-    version: 5,
+    version: 6,
     createdAt: new Date().toISOString(),
     ...data,
   };
@@ -745,7 +816,7 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 function validateBackup(value: any): asserts value is KioskBackup {
-  if (!value || value.format !== 'luxekiosko-backup' || ![1, 2, 3, 4, 5].includes(value.version) ||
+  if (!value || value.format !== 'luxekiosko-backup' || ![1, 2, 3, 4, 5, 6].includes(value.version) ||
       !Array.isArray(value.products) || !Array.isArray(value.sales) || !Array.isArray(value.registers)) {
     throw new Error('El archivo no es una copia válida de LuxeKiosko.');
   }
@@ -837,7 +908,7 @@ function validateBackup(value: any): asserts value is KioskBackup {
     throw new Error('La copia contiene un turno de caja con datos inválidos.');
   }
   if (value.cashOperations.some((operation: any) => typeof operation.registerId !== 'string' || typeof operation.cashSessionId !== 'string' ||
-      !['income', 'expense', 'sale', 'refund'].includes(operation.type) || !isFiniteNumber(operation.amount) || operation.amount <= 0 ||
+      !['income', 'expense', 'sale', 'refund', 'supplier_payment'].includes(operation.type) || !isFiniteNumber(operation.amount) || operation.amount <= 0 ||
       typeof operation.reason !== 'string' || operation.reason.trim().length < 5 || !Number.isFinite(new Date(operation.timestamp).getTime()))) {
     throw new Error('La copia contiene un movimiento de caja con datos inválidos.');
   }
@@ -857,14 +928,27 @@ function validateBackup(value: any): asserts value is KioskBackup {
         !isFiniteNumber(item.total) || typeof item.restock !== 'boolean'))) {
     throw new Error('La copia contiene una devolución con datos inválidos.');
   }
+  if (value.version < 6) {
+    value.supplierPayments = [];
+    value.version = 6;
+  }
+  if (!Array.isArray(value.supplierPayments) || !uniqueIds(value.supplierPayments)) {
+    throw new Error('La copia contiene pagos a proveedores inválidos.');
+  }
+  if (value.supplierPayments.some((payment: any) => typeof payment.purchaseId !== 'string' || typeof payment.supplierId !== 'string' ||
+      typeof payment.supplierName !== 'string' || !Number.isFinite(new Date(payment.timestamp).getTime()) || !isFiniteNumber(payment.amount) || payment.amount <= 0 ||
+      !['cash', 'transfer', 'card', 'other'].includes(payment.method) || typeof payment.note !== 'string' ||
+      (payment.cashSessionId !== undefined && typeof payment.cashSessionId !== 'string'))) {
+    throw new Error('La copia contiene un pago a proveedor con datos inválidos.');
+  }
 }
 
 export async function restoreBackup(backup: unknown): Promise<void> {
   validateBackup(backup);
   const db = await getDB();
-  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'saleReturns', 'movements', 'suppliers', 'purchases', 'cashSessions', 'cashOperations'], 'readwrite');
+  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'saleReturns', 'movements', 'suppliers', 'purchases', 'supplierPayments', 'cashSessions', 'cashOperations'], 'readwrite');
   try {
-    for (const storeName of ['products', 'sales', 'registers', 'voids', 'saleReturns', 'movements', 'suppliers', 'purchases', 'cashSessions', 'cashOperations'] as const) {
+    for (const storeName of ['products', 'sales', 'registers', 'voids', 'saleReturns', 'movements', 'suppliers', 'purchases', 'supplierPayments', 'cashSessions', 'cashOperations'] as const) {
       const store = tx.objectStore(storeName);
       await store.clear();
       const records = backup[storeName];

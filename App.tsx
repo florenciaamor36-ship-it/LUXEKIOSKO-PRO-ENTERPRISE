@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleVoid, Supplier } from './types';
+import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleVoid, Supplier, SupplierPayment } from './types';
 import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -8,6 +8,7 @@ import POS from './components/POS';
 import SalesHistory from './components/SalesHistory';
 import Purchases from './components/Purchases';
 import CashManagement from './components/CashManagement';
+import SupplierAccount from './components/SupplierAccount';
 import { Toaster, toast } from 'react-hot-toast';
 import {
   adjustStock,
@@ -18,6 +19,7 @@ import {
   refundSale,
   recordCashOperation,
   closeCashSession,
+  recordSupplierPayment,
   createBackup,
   loadKioskData,
   removeProduct,
@@ -36,6 +38,7 @@ const App: React.FC = () => {
   const [saleReturns, setSaleReturns] = useState<SaleReturn[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [supplierPayments, setSupplierPayments] = useState<SupplierPayment[]>([]);
   const [cashSessions, setCashSessions] = useState<CashSession[]>([]);
   const [cashOperations, setCashOperations] = useState<CashOperation[]>([]);
   const [activeRegisterId, setActiveRegisterId] = useState<string | null>(null);
@@ -51,6 +54,7 @@ const App: React.FC = () => {
     setSaleReturns(data.saleReturns);
     setSuppliers(data.suppliers);
     setPurchases(data.purchases);
+    setSupplierPayments(data.supplierPayments);
     setCashSessions(data.cashSessions);
     setCashOperations(data.cashOperations);
   }, []);
@@ -66,6 +70,7 @@ const App: React.FC = () => {
       setSaleReturns(data.saleReturns);
       setSuppliers(data.suppliers);
       setPurchases(data.purchases);
+      setSupplierPayments(data.supplierPayments);
       setCashSessions(data.cashSessions);
       setCashOperations(data.cashOperations);
       setReady(true);
@@ -197,6 +202,17 @@ const App: React.FC = () => {
     }
   };
 
+  const paySupplier = async (purchaseId: string, amount: number, method: SupplierPayment['method'], note: string) => {
+    try {
+      await recordSupplierPayment(purchaseId, amount, method, note);
+      await refreshData();
+      toast.success('Pago al proveedor registrado localmente.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo registrar el pago');
+      throw error;
+    }
+  };
+
   const processRefund = async (saleId: string, items: Array<{ productId: string; quantity: number; restock: boolean }>, reason: string) => {
     try {
       const record = await refundSale(saleId, items, reason);
@@ -279,6 +295,8 @@ const App: React.FC = () => {
         return <Purchases products={products} suppliers={suppliers} purchases={purchases} onAddSupplier={addSupplier} onReceivePurchase={receiveStockPurchase} />;
       case AppView.CASH:
         return <CashManagement registers={registers} cashSessions={cashSessions} cashOperations={cashOperations} onOpen={openRegister} onOperation={applyCashOperation} onClose={closeRegister} />;
+      case AppView.SUPPLIER_ACCOUNTS:
+        return <SupplierAccount purchases={purchases} payments={supplierPayments} onPay={paySupplier} />;
       default:
         return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
     }

@@ -113,6 +113,14 @@ describe('IndexedDB del POS', () => {
     expect(afterPurchase.suppliers).toHaveLength(1);
     expect(afterPurchase.movements[0].type).toBe('purchase');
     expect(afterPurchase.movements).toHaveLength(6);
+    await store.recordSupplierPayment(purchase.id, 100, 'transfer', 'Comprobante 123');
+    await expect(store.recordSupplierPayment(purchase.id, 81, 'transfer', '')).rejects.toThrow('supera el saldo pendiente');
+    const cashPayment = await store.recordSupplierPayment(purchase.id, 20, 'cash', 'Pago parcial efectivo');
+    expect(cashPayment.cashSessionId).toBe(opened.id);
+    await store.recordSupplierPayment(purchase.id, 60, 'transfer', 'Saldo final');
+    const afterSupplierPayments = await store.loadKioskData();
+    expect(afterSupplierPayments.supplierPayments).toHaveLength(3);
+    expect(afterSupplierPayments.registers[0].balance).toBe(30);
 
     const cashSale = await store.commitSale('r1', [{
       productId: 'p1', name: product.name, quantity: 2, price: 1, total: 2,
@@ -122,22 +130,22 @@ describe('IndexedDB del POS', () => {
     expect(cashReturn.total).toBe(100);
     expect(cashReturn.externalRefundPending).toBe(false);
     const afterCashReturn = await store.loadKioskData();
-    expect(afterCashReturn.registers[0].balance).toBe(150);
+    expect(afterCashReturn.registers[0].balance).toBe(130);
     expect(afterCashReturn.products.find(item => item.id === 'p1')?.stock).toBe(4);
 
     await store.recordCashOperation('r1', 'income', 30, 'Fondo ingresado');
     await expect(store.recordCashOperation('r1', 'expense', 181, 'Egreso excesivo')).rejects.toThrow('supera el efectivo');
     await store.recordCashOperation('r1', 'expense', 20, 'Compra de insumos');
-    const closed = await store.closeCashSession('r1', 158);
-    expect(closed.expectedAmount).toBe(160);
-    expect(closed.countedAmount).toBe(158);
+    const closed = await store.closeCashSession('r1', 138);
+    expect(closed.expectedAmount).toBe(140);
+    expect(closed.countedAmount).toBe(138);
     expect(closed.difference).toBe(-2);
     expect(closed.status).toBe('closed');
     await expect(store.commitSale('r1', [{ productId: 'p2', name: secondProduct.name, quantity: 1, price: 200, total: 200 }], 'cash'))
       .rejects.toThrow('Abrí el turno de caja');
     const cashData = await store.loadKioskData();
     expect(cashData.cashSessions).toHaveLength(1);
-    expect(cashData.cashOperations).toHaveLength(6); // Ventas, devoluciones, ingreso y egreso
+    expect(cashData.cashOperations).toHaveLength(7); // Ventas, devoluciones, pago al proveedor, ingreso y egreso
 
     const backup = await store.createBackup();
     await store.saveProduct({ ...product, name: 'Cambio temporal', stock: 9 });
@@ -147,14 +155,15 @@ describe('IndexedDB del POS', () => {
     expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(4);
     expect(restored.products.find(item => item.id === 'p1')?.cost).toBe(60);
     expect(restored.sales).toHaveLength(3);
-    expect(restored.registers[0].balance).toBe(158);
+    expect(restored.registers[0].balance).toBe(138);
     expect(restored.voids).toHaveLength(1);
     expect(restored.saleReturns).toHaveLength(2);
     expect(restored.movements).toHaveLength(7);
     expect(restored.suppliers).toHaveLength(1);
     expect(restored.purchases).toHaveLength(1);
     expect(restored.cashSessions).toHaveLength(1);
-    expect(restored.cashOperations).toHaveLength(6);
+    expect(restored.cashOperations).toHaveLength(7);
     expect(restored.cashSessions[0].difference).toBe(-2);
+    expect(restored.supplierPayments).toHaveLength(3);
   });
 });
