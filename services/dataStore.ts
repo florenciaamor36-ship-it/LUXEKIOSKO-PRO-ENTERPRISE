@@ -165,8 +165,10 @@ export async function commitSale(
   registerId: string,
   requestedItems: SaleItem[],
   paymentMethod: Sale['paymentMethod'],
+  amountReceived?: number,
 ): Promise<Sale> {
   if (!requestedItems.length) throw new Error('El carrito está vacío.');
+  if (!['cash', 'card', 'transfer'].includes(paymentMethod)) throw new Error('El medio de pago no es válido.');
   const quantities = new Map<string, number>();
   for (const item of requestedItems) {
     if (!item.productId || !Number.isInteger(item.quantity) || item.quantity <= 0) {
@@ -209,6 +211,11 @@ export async function commitSale(
 
     const total = saleItems.reduce((sum, item) => sum + item.total, 0);
     if (!Number.isFinite(total) || total < 0) throw new Error('El total de la venta no es válido.');
+    const received = paymentMethod === 'cash' ? (amountReceived ?? total) : undefined;
+    if (paymentMethod === 'cash' && (received === undefined || !Number.isFinite(received) || received < total)) {
+      throw new Error('El efectivo recibido no alcanza para cubrir el total. No se registró la venta.');
+    }
+    const change = paymentMethod === 'cash' ? (received as number) - total : undefined;
     const sale: Sale = {
       id: newSaleId(),
       timestamp: new Date(),
@@ -216,6 +223,7 @@ export async function commitSale(
       total,
       paymentMethod,
       registerId,
+      ...(received !== undefined ? { amountReceived: received, change } : {}),
     };
 
     for (const item of saleItems) {
@@ -226,7 +234,7 @@ export async function commitSale(
     await registersStore.put({
       ...register,
       cart: [],
-      balance: register.balance + total,
+      balance: register.balance + (paymentMethod === 'cash' ? total : 0),
     });
     await tx.done;
     return sale;
@@ -272,6 +280,8 @@ function validateBackup(value: any): asserts value is KioskBackup {
     const timestamp = new Date(sale.timestamp).getTime();
     if (!Number.isFinite(timestamp) || !Array.isArray(sale.items) || !isFiniteNumber(sale.total) ||
         !['cash', 'card', 'transfer'].includes(sale.paymentMethod) || typeof sale.registerId !== 'string' ||
+        (sale.amountReceived !== undefined && (!isFiniteNumber(sale.amountReceived) || sale.amountReceived < sale.total)) ||
+        (sale.change !== undefined && (!isFiniteNumber(sale.change) || sale.change < 0)) ||
         sale.items.some((item: any) => !item || typeof item.productId !== 'string' ||
           !Number.isInteger(item.quantity) || item.quantity <= 0 || !isFiniteNumber(item.price) ||
           !isFiniteNumber(item.total) || typeof item.name !== 'string')) {

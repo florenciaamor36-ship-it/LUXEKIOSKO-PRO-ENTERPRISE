@@ -11,7 +11,7 @@ interface POSProps {
   activeRegisterId: string | null;
   onSelectRegister: (id: string | null) => void;
   onUpdateCart: (cart: SaleItem[]) => void;
-  onCompleteSale: (items: SaleItem[], paymentMethod: Sale['paymentMethod']) => Promise<Sale>;
+  onCompleteSale: (items: SaleItem[], paymentMethod: Sale['paymentMethod'], amountReceived?: number) => Promise<Sale>;
 }
 
 const POS: React.FC<POSProps> = ({ 
@@ -24,6 +24,7 @@ const POS: React.FC<POSProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<Sale['paymentMethod']>('cash');
+  const [cashReceived, setCashReceived] = useState('');
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [processingSale, setProcessingSale] = useState(false);
   const ticketRef = useRef<HTMLDivElement>(null);
@@ -38,6 +39,19 @@ const POS: React.FC<POSProps> = ({
     p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
     p.barcode.includes(searchTerm)
   );
+
+  const handleBarcodeKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+    if (event.key !== 'Enter') return;
+    const barcode = searchTerm.trim();
+    if (!barcode) return;
+    const product = products.find(item => item.barcode.trim() === barcode);
+    if (!product) {
+      toast.error(`No encontré el código ${barcode}`);
+      return;
+    }
+    addToCart(product);
+    setSearchTerm('');
+  };
 
   const addToCart = (product: Product) => {
     if (product.stock <= 0) {
@@ -91,14 +105,21 @@ const POS: React.FC<POSProps> = ({
   };
 
   const total = useMemo(() => cart.reduce((acc, item) => acc + item.total, 0), [cart]);
+  const cashReceivedAmount = Number(cashReceived);
+  const cashIsEnough = paymentMethod !== 'cash' || (Number.isFinite(cashReceivedAmount) && cashReceivedAmount >= total);
 
   const handleFinishSale = async () => {
     if (cart.length === 0 || processingSale) return;
+    if (!cashIsEnough) {
+      toast.error('El efectivo recibido debe cubrir el total.');
+      return;
+    }
     setProcessingSale(true);
     try {
-      const sale = await onCompleteSale(cart, paymentMethod);
+      const sale = await onCompleteSale(cart, paymentMethod, paymentMethod === 'cash' ? cashReceivedAmount : undefined);
       setCompletedSale(sale);
       setSearchTerm('');
+      setCashReceived('');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo registrar la venta. No se modificaron los datos.');
     } finally {
@@ -134,7 +155,7 @@ const POS: React.FC<POSProps> = ({
               
               <div className="w-full pt-4 border-t border-slate-100 flex justify-between items-center">
                 <div className="flex flex-col">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase">Balance</span>
+                  <span className="text-[10px] font-bold text-slate-400 uppercase">Efectivo acum.</span>
                   <span className="text-xl font-black text-slate-900">{formatARS(reg.balance)}</span>
                 </div>
                 <div className={`px-4 py-1.5 rounded-full text-[10px] font-black uppercase tracking-wider ${reg.cart.length > 0 ? 'bg-amber-100 text-amber-600' : 'bg-emerald-100 text-emerald-600'}`}>
@@ -168,7 +189,7 @@ const POS: React.FC<POSProps> = ({
         </div>
         <div className="flex gap-4">
           <div className="bg-slate-800 px-6 py-2 rounded-2xl border border-slate-700">
-            <p className="text-[9px] font-black text-slate-500 uppercase">Fondo de Caja</p>
+            <p className="text-[9px] font-black text-slate-500 uppercase">Efectivo acumulado</p>
             <p className="text-white font-black">{formatARS(activeRegister?.balance)}</p>
           </div>
           <div className="bg-indigo-600 px-6 py-2 rounded-2xl shadow-lg shadow-indigo-600/20">
@@ -190,6 +211,7 @@ const POS: React.FC<POSProps> = ({
                 className="bg-transparent flex-1 outline-none text-sm font-semibold"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
+                onKeyDown={handleBarcodeKeyDown}
                 autoFocus
               />
             </div>
@@ -274,6 +296,27 @@ const POS: React.FC<POSProps> = ({
                 ))}
               </div>
 
+              {paymentMethod === 'cash' && (
+                <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-2">
+                  <label htmlFor="cash-received" className="block text-xs font-black uppercase tracking-wide text-emerald-900">Efectivo recibido</label>
+                  <input
+                    id="cash-received"
+                    type="number"
+                    min={total}
+                    step="0.01"
+                    inputMode="decimal"
+                    value={cashReceived}
+                    onChange={event => setCashReceived(event.target.value)}
+                    placeholder={`Mínimo ${total.toFixed(2)}`}
+                    className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-lg font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-400"
+                  />
+                  <div className="flex justify-between text-sm font-bold text-emerald-900">
+                    <span>Vuelto</span>
+                    <span>{formatARS(Math.max(0, cashReceivedAmount - total))}</span>
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-between items-end px-1 border-t border-slate-50 pt-4">
                 <span className="text-slate-900 font-extrabold text-sm uppercase tracking-wider mb-1">TOTAL</span>
                 <span className="text-4xl font-black text-indigo-600 tracking-tighter">{formatARS(total)}</span>
@@ -281,7 +324,7 @@ const POS: React.FC<POSProps> = ({
 
               <button
                 onClick={handleFinishSale}
-                disabled={cart.length === 0 || processingSale}
+                disabled={cart.length === 0 || processingSale || !cashIsEnough}
                 className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-300 text-white py-5 rounded-[1.5rem] font-black text-lg shadow-2xl transition-all flex items-center justify-center gap-3 active:scale-95 group"
               >
                 {processingSale ? 'REGISTRANDO VENTA…' : 'PAGAR Y GENERAR TICKET'}
@@ -339,9 +382,14 @@ const POS: React.FC<POSProps> = ({
                   <span className="text-lg">{formatARS(completedSale.total)}</span>
                 </div>
                 <div className="flex justify-between text-[10px]">
-                  <span className="uppercase">Pago: {completedSale.paymentMethod}</span>
-                  <span>IVA Incl.</span>
+                  <span className="uppercase">Pago: {completedSale.paymentMethod === 'cash' ? 'Efectivo' : completedSale.paymentMethod === 'card' ? 'Tarjeta' : 'Transferencia'}</span>
                 </div>
+                {completedSale.amountReceived !== undefined && (
+                  <>
+                    <div className="flex justify-between text-[10px]"><span>Recibido:</span><span>{formatARS(completedSale.amountReceived)}</span></div>
+                    <div className="flex justify-between text-[10px] font-bold"><span>Vuelto:</span><span>{formatARS(completedSale.change || 0)}</span></div>
+                  </>
+                )}
               </div>
 
               <div className="text-center pt-6 space-y-4">

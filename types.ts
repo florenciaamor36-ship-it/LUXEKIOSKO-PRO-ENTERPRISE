@@ -25,13 +25,15 @@ export interface Sale {
   total: number;
   paymentMethod: 'cash' | 'card' | 'transfer';
   registerId: string;
+  amountReceived?: number;
+  change?: number;
 }
 
 export interface RegisterSession {
   id: string;
   name: string;
   cart: SaleItem[];
-  balance: number; // Money currently in this register's drawer
+  balance: number; // Total de cobros en efectivo registrados; no equivale a arqueo de caja
 }
 
 export enum AppView {

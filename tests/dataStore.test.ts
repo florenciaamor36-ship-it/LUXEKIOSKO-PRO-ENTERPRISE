@@ -5,6 +5,10 @@ const product = {
   id: 'p1', name: 'Alfajor prueba', price: 100, cost: 50,
   stock: 1, minStock: 0, category: 'Prueba', barcode: '123',
 };
+const secondProduct = {
+  id: 'p2', name: 'Gaseosa prueba', price: 200, cost: 90,
+  stock: 2, minStock: 0, category: 'Prueba', barcode: '456',
+};
 const register = { id: 'r1', name: 'Caja prueba', cart: [], balance: 0 };
 
 class MemoryStorage {
@@ -25,7 +29,7 @@ describe('IndexedDB del POS', () => {
       request.onerror = () => reject(request.error);
       request.onblocked = () => reject(new Error('La base de prueba quedó bloqueada'));
     });
-    localStorage.setItem('kiosk_products', JSON.stringify([product]));
+    localStorage.setItem('kiosk_products', JSON.stringify([product, secondProduct]));
     localStorage.setItem('kiosk_sales', JSON.stringify([]));
     localStorage.setItem('kiosk_registers', JSON.stringify([register]));
   });
@@ -35,30 +39,42 @@ describe('IndexedDB del POS', () => {
   it('migra localStorage y confirma venta, stock y caja como una operación; rechaza stock insuficiente sin cambios parciales y restaura copia', async () => {
     const store = await import('../services/dataStore');
     const migrated = await store.loadKioskData();
-    expect(migrated.products).toEqual([product]);
+    expect(migrated.products).toEqual([product, secondProduct]);
     expect(migrated.registers).toEqual([register]);
 
     const sale = await store.commitSale('r1', [{
       productId: 'p1', name: 'Nombre antiguo', quantity: 1, price: 1, total: 1,
-    }], 'cash');
+    }], 'cash', 150);
     expect(sale.total).toBe(100); // El importe se toma del producto actual en la base.
+    expect(sale.amountReceived).toBe(150);
+    expect(sale.change).toBe(50);
 
     await expect(store.commitSale('r1', [{
       productId: 'p1', name: product.name, quantity: 1, price: 100, total: 100,
     }], 'cash')).rejects.toThrow('Stock insuficiente');
+    await expect(store.commitSale('r1', [{
+      productId: 'p2', name: secondProduct.name, quantity: 1, price: 200, total: 200,
+    }], 'cash', 10)).rejects.toThrow('El efectivo recibido no alcanza');
 
     const afterFailedSale = await store.loadKioskData();
-    expect(afterFailedSale.products[0].stock).toBe(0);
+    expect(afterFailedSale.products.find(item => item.id === 'p1')?.stock).toBe(0);
+    expect(afterFailedSale.products.find(item => item.id === 'p2')?.stock).toBe(2);
     expect(afterFailedSale.sales).toHaveLength(1);
     expect(afterFailedSale.registers[0].balance).toBe(100);
+
+    await store.commitSale('r1', [{
+      productId: 'p2', name: secondProduct.name, quantity: 1, price: 200, total: 200,
+    }], 'card');
+    const afterCardSale = await store.loadKioskData();
+    expect(afterCardSale.registers[0].balance).toBe(100); // Tarjeta no suma efectivo al cajón.
 
     const backup = await store.createBackup();
     await store.saveProduct({ ...product, name: 'Cambio temporal', stock: 9 });
     await store.restoreBackup(backup);
     const restored = await store.loadKioskData();
-    expect(restored.products[0].name).toBe(product.name);
-    expect(restored.products[0].stock).toBe(0);
-    expect(restored.sales).toHaveLength(1);
+    expect(restored.products.find(item => item.id === 'p1')?.name).toBe(product.name);
+    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(0);
+    expect(restored.sales).toHaveLength(2);
     expect(restored.registers[0].balance).toBe(100);
   });
 });

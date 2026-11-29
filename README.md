@@ -31,11 +31,13 @@ El resultado estático se genera en `dist/`.
 
 La rama recupera la fuente original, quita el consultor Gemini solicitado y agrega una compilación de Vite verificada en GitHub Actions. El panel ya no muestra porcentajes inventados; las pantallas usan formato argentino.
 
-## Persistencia local y copias
+## Persistencia local, cobro y copias
 
-Productos, ventas y cajas se guardan en IndexedDB, con migración automática de los datos existentes en `localStorage`. Al confirmar una venta se valida el stock actual y se registran la venta, el descuento de stock y el saldo de caja dentro de una única transacción local; si la validación falla, se rechaza el cobro sin aplicar esos cambios. Desde el Panel se puede descargar una copia JSON y restaurarla; restaurar reemplaza los datos actuales y pide confirmación.
+Productos, ventas y cajas se guardan en IndexedDB, con migración automática de los datos existentes en `localStorage`. Al confirmar una venta se vuelve a validar el stock y se registran venta, descuento de stock y efectivo acumulado en una única transacción; si falla la validación, no se aplica ninguno de esos cambios. El escáner puede enviar el código seguido de Enter para agregar el artículo exacto. En pagos en efectivo se ingresa lo recibido y se calcula el vuelto. Los pagos con tarjeta o transferencia no se suman al acumulado de efectivo de la caja.
 
-Estos datos siguen siendo locales a este navegador/perfil y dispositivo: no hay sincronización ni base compartida, autenticación o cifrado de la base o del archivo de copia. Guardá los respaldos en un lugar privado y distinto del equipo. Esta mejora no vuelve al prototipo apto para ventas reales: faltan pruebas de recuperación en equipos reales, permisos, sincronización multi-caja, controles de caja, compras/proveedores y ARCA.
+Desde el Panel se puede descargar una copia JSON y restaurarla; restaurar reemplaza los datos actuales y pide confirmación. El almacenamiento y los respaldos no están cifrados y son locales a este perfil/dispositivo; protegé los archivos de copia.
+
+La prueba automática cubre migración, total basado en precio vigente, venta atómica, stock insuficiente, efectivo/vuelto, que tarjeta no infle el efectivo y exportar/restaurar una copia. Aún faltan anulaciones/devoluciones auditables, pagos combinados si se requieren, verificación con un escáner/impresora físicos, arqueos de caja, permisos, sincronización multi-caja, compras/proveedores y ARCA. No usar todavía para ventas reales.
 
 A pedido de la usuaria, se eliminó de esta copia la función de consultor IA, el menú asociado y el código de conexión a Gemini. El POS no necesita Gemini para vender ni administrar el inventario.
 

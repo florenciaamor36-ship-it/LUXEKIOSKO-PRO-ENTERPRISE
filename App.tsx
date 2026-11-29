@@ -96,8 +96,9 @@ const App: React.FC = () => {
     registerId: string,
     items: SaleItem[],
     paymentMethod: Sale['paymentMethod'],
+    amountReceived?: number,
   ): Promise<Sale> => {
-    const sale = await commitSale(registerId, items, paymentMethod);
+    const sale = await commitSale(registerId, items, paymentMethod, amountReceived);
     await refreshData();
     return sale;
   };
@@ -152,7 +153,7 @@ const App: React.FC = () => {
             activeRegisterId={activeRegisterId}
             onSelectRegister={setActiveRegisterId}
             onUpdateCart={(cart) => activeRegisterId && updateRegisterCart(activeRegisterId, cart)}
-            onCompleteSale={(items, method) => activeRegisterId ? processSale(activeRegisterId, items, method) : Promise.reject(new Error('Elegí una caja antes de cobrar.'))}
+            onCompleteSale={(items, method, amountReceived) => activeRegisterId ? processSale(activeRegisterId, items, method, amountReceived) : Promise.reject(new Error('Elegí una caja antes de cobrar.'))}
           />
         );
       case AppView.SALES:

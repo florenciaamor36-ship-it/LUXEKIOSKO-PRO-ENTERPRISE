@@ -95,8 +95,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Register Balances */}
         <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
-          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Ventas por caja</h3>
-          <p className="text-xs text-slate-500 mb-6">Acumulado local; las cajas todavía no se sincronizan entre equipos.</p>
+          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Efectivo registrado por caja</h3>
+          <p className="text-xs text-slate-500 mb-6">Solo suma cobros en efectivo; todavía no descuenta gastos ni retiros y no se sincroniza entre equipos.</p>
           <div className="space-y-4">
             {registers.map(reg => (
               <div key={reg.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
@@ -111,7 +111,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
                 </div>
                 <div className="text-right">
                   <p className="font-black text-slate-900">{formatARS(reg.balance)}</p>
-                  <p className="text-[10px] text-slate-500 font-bold">Registrado en este navegador</p>
+                  <p className="text-[10px] text-slate-500 font-bold">Efectivo registrado localmente</p>
                 </div>
               </div>
             ))}
