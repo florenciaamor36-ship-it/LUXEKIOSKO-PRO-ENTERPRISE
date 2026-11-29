@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
 import type { StockMovement } from '../types';
-import { stockMovementLabel, stockMovementsToCsv } from '../utils/stockMovements';
+import { filterStockMovements, stockMovementLabel, stockMovementsToCsv, stockMovementTotals } from '../utils/stockMovements';
 
 interface StockMovementHistoryProps {
   movements: StockMovement[];
@@ -10,14 +10,11 @@ interface StockMovementHistoryProps {
 const StockMovementHistory: React.FC<StockMovementHistoryProps> = ({ movements }) => {
   const [kind, setKind] = useState<'all' | StockMovement['type']>('all');
   const [query, setQuery] = useState('');
-  const filtered = useMemo(() => {
-    const term = query.trim().toLocaleLowerCase('es-AR');
-    return movements.filter(item => {
-      const matchesKind = kind === 'all' || item.type === kind;
-      const haystack = `${item.productName} ${item.productId} ${item.referenceId} ${item.reason || ''}`.toLocaleLowerCase('es-AR');
-      return matchesKind && (!term || haystack.includes(term));
-    });
-  }, [movements, kind, query]);
+  const [from, setFrom] = useState('');
+  const [to, setTo] = useState('');
+  const filtered = useMemo(() => filterStockMovements(movements, { kind, query, from, to }), [movements, kind, query, from, to]);
+  const totals = useMemo(() => stockMovementTotals(filtered), [filtered]);
+  const invalidRange = Boolean(from && to && from > to);
 
   const exportCsv = () => {
     const blob = new Blob([stockMovementsToCsv(filtered)], { type: 'text/csv;charset=utf-8' });
@@ -40,8 +37,8 @@ const StockMovementHistory: React.FC<StockMovementHistoryProps> = ({ movements }
           <Download size={17} /> Exportar CSV
         </button>
       </div>
-      <div className="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50/60 p-4 md:grid-cols-[1fr_220px]">
-        <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <div className="grid grid-cols-1 gap-3 border-b border-slate-100 bg-slate-50/60 p-4 md:grid-cols-2 xl:grid-cols-4">
+        <label className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 md:col-span-2 xl:col-span-1">
           <Search size={17} className="text-slate-400" />
           <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Producto, ID, referencia o motivo" className="min-w-0 flex-1 text-sm outline-none" />
         </label>
@@ -53,8 +50,15 @@ const StockMovementHistory: React.FC<StockMovementHistoryProps> = ({ movements }
           <option value="sale_void">Anulaciones</option>
           <option value="adjustment">Ajustes manuales</option>
         </select>
+        <label className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600">Desde<input type="date" value={from} max={to || undefined} onChange={event => setFrom(event.target.value)} className="mt-1 block w-full text-sm font-normal text-slate-800 outline-none" /></label>
+        <label className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-600">Hasta<input type="date" value={to} min={from || undefined} onChange={event => setTo(event.target.value)} className="mt-1 block w-full text-sm font-normal text-slate-800 outline-none" /></label>
       </div>
-      <p className="px-5 pt-4 text-xs font-semibold text-slate-500">Mostrando {filtered.length} de {movements.length} movimiento(s)</p>
+      <div className="grid grid-cols-1 gap-3 px-5 pt-4 sm:grid-cols-3">
+        <p className="rounded-xl bg-slate-50 p-3 text-xs font-semibold text-slate-600">Movimientos: <span className="text-slate-900">{filtered.length} / {movements.length}</span></p>
+        <p className="rounded-xl bg-emerald-50 p-3 text-xs font-semibold text-emerald-800">Unidades que entraron: <span className="font-black">+{totals.incoming}</span></p>
+        <p className="rounded-xl bg-rose-50 p-3 text-xs font-semibold text-rose-800">Unidades que salieron: <span className="font-black">−{totals.outgoing}</span></p>
+      </div>
+      {invalidRange && <p role="alert" className="px-5 pt-3 text-xs font-semibold text-rose-700">La fecha inicial no puede ser posterior a la fecha final.</p>}
       <div className="mt-3 max-h-[520px] overflow-auto">
         <table className="w-full min-w-[760px] text-left text-sm">
           <thead className="sticky top-0 bg-slate-50 text-[10px] font-black uppercase tracking-wider text-slate-500">
