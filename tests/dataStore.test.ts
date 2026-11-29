@@ -126,7 +126,7 @@ describe('IndexedDB del POS', () => {
     expect(afterCashReturn.products.find(item => item.id === 'p1')?.stock).toBe(4);
 
     await store.recordCashOperation('r1', 'income', 30, 'Fondo ingresado');
-    await expect(store.recordCashOperation('r1', 'expense', 90, 'Egreso excesivo')).rejects.toThrow('supera el efectivo');
+    await expect(store.recordCashOperation('r1', 'expense', 181, 'Egreso excesivo')).rejects.toThrow('supera el efectivo');
     await store.recordCashOperation('r1', 'expense', 20, 'Compra de insumos');
     const closed = await store.closeCashSession('r1', 158);
     expect(closed.expectedAmount).toBe(160);
