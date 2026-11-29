@@ -29,7 +29,7 @@ El resultado estático se genera en `dist/`.
 
 La primera etapa recupera la fuente original y agrega una compilación de Vite verificada por GitHub Actions. También se eliminaron del panel las tendencias/margen que eran valores de muestra y se aplicó formato de moneda argentina a las pantallas de ventas, inventario e historial. Se conserva la UI y los flujos actuales. Los datos siguen guardándose en `localStorage` del navegador; las terminales no se sincronizan entre equipos y no hay base de datos, autenticación, backups, compras/proveedores ni facturación ARCA. Todavía no debe usarse para ventas reales.
 
-El consultor IA original llamaba a Gemini desde el navegador usando una clave de API. Eso expondría el secreto dentro del cliente, por lo que la llamada queda desactivada en esta copia hasta que exista un backend seguro. No coloques claves API en variables `VITE_*`: Vite las incrusta en el bundle público.
+A pedido de la usuaria, se eliminó de esta copia la función de consultor IA, el menú asociado y el código de conexión a Gemini. El POS no necesita Gemini para vender ni administrar el inventario.
 
 La hoja Tailwind y la tipografía todavía se cargan desde CDNs externos como en el prototipo original; el build no es completamente autónomo sin internet. El empaquetado local de estilos queda para una etapa posterior.
 

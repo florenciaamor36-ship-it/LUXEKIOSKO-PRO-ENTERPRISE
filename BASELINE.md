@@ -10,7 +10,7 @@ El archivo `app.py` de la publicación original es un ZIP convencional con conte
 - El POS arma carritos por terminal simulada, calcula totales, registra métodos de pago y descuenta unidades del inventario en el estado del navegador.
 - Productos, ventas y cajas se guardan en `localStorage`.
 - La impresión utiliza el diálogo `window.print()` del navegador.
-- El consultor IA original enviaba datos del producto/ventas desde el cliente y construía el cliente Gemini con `process.env.API_KEY`; cualquier clave incluida en frontend podría exponerse. La llamada se desactiva en esta rama, pendiente de una API segura.
+- A pedido de la usuaria, la copia de trabajo ya no incluye el Consultor IA ni código de conexión a Gemini; esa función era opcional y no es necesaria para la caja.
 
 ## Límites y verificaciones pendientes
 

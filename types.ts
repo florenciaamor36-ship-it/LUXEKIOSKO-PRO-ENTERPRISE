@@ -38,8 +38,7 @@ export enum AppView {
   DASHBOARD = 'dashboard',
   INVENTORY = 'inventory',
   POS = 'pos',
-  SALES = 'sales',
-  AI_INSIGHTS = 'ai_insights'
+  SALES = 'sales'
 }
 
 export interface Category {

@@ -7,7 +7,6 @@ import Dashboard from './components/Dashboard';
 import Inventory from './components/Inventory';
 import POS from './components/POS';
 import SalesHistory from './components/SalesHistory';
-import AIConsultant from './components/AIConsultant';
 import { Toaster, toast } from 'react-hot-toast';
 
 const INITIAL_REGISTERS: RegisterSession[] = [
@@ -119,8 +118,6 @@ const App: React.FC = () => {
         );
       case AppView.SALES:
         return <SalesHistory sales={sales} />;
-      case AppView.AI_INSIGHTS:
-        return <AIConsultant products={products} sales={sales} />;
       default:
         return <Dashboard products={products} sales={sales} registers={registers} />;
     }
