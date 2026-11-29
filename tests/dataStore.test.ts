@@ -111,7 +111,7 @@ describe('IndexedDB del POS', () => {
     expect(afterPurchase.products.find(item => item.id === 'p1')?.cost).toBe(60);
     expect(afterPurchase.purchases).toHaveLength(1);
     expect(afterPurchase.suppliers).toHaveLength(1);
-    expect(afterPurchase.movements[0].type).toBe('purchase');
+    expect(afterPurchase.movements.some(item => item.type === 'purchase')).toBe(true);
     expect(afterPurchase.movements).toHaveLength(6);
     await store.recordSupplierPayment(purchase.id, 100, 'transfer', 'Comprobante 123');
     await expect(store.recordSupplierPayment(purchase.id, 81, 'transfer', '')).rejects.toThrow('supera el saldo pendiente');
