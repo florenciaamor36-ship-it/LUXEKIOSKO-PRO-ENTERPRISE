@@ -8,6 +8,7 @@ import POS from './components/POS';
 import SalesHistory from './components/SalesHistory';
 import { Toaster, toast } from 'react-hot-toast';
 import {
+  adjustStock,
   commitSale,
   createBackup,
   loadKioskData,
@@ -73,6 +74,16 @@ const App: React.FC = () => {
       toast.success('Producto actualizado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el producto');
+    }
+  };
+
+  const changeStock = async (id: string, delta: number, reason: string) => {
+    try {
+      await adjustStock(id, delta, reason);
+      await refreshData();
+      toast.success('Ajuste de stock guardado en el historial');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo ajustar el stock');
     }
   };
 
@@ -158,7 +169,7 @@ const App: React.FC = () => {
       case AppView.DASHBOARD:
         return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
       case AppView.INVENTORY:
-        return <Inventory products={products} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} />;
+        return <Inventory products={products} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} onAdjustStock={changeStock} />;
       case AppView.POS:
         return (
           <POS

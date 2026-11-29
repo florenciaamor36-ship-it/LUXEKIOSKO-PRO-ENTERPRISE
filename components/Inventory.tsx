@@ -1,7 +1,7 @@
 
 import React, { useState } from 'react';
 import { Product } from '../types';
-import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers } from 'lucide-react';
+import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers, SlidersHorizontal } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '../constants';
 import { formatARS } from '../utils/format';
 
@@ -10,9 +10,10 @@ interface InventoryProps {
   onAdd: (product: Omit<Product, 'id'>) => void;
   onUpdate: (id: string, updates: Partial<Product>) => void;
   onDelete: (id: string) => void;
+  onAdjustStock: (id: string, delta: number, reason: string) => Promise<void>;
 }
 
-const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDelete }) => {
+const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDelete, onAdjustStock }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -22,6 +23,24 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDele
     p.barcode.includes(searchTerm)
   );
 
+  const handleStockAdjustment = async (product: Product) => {
+    const rawDelta = window.prompt(`Ajuste para ${product.name}: usá un número positivo para sumar o negativo para descontar. Stock actual: ${product.stock}`);
+    if (rawDelta === null) return;
+    const delta = Number(rawDelta.trim());
+    if (!Number.isInteger(delta) || delta === 0) {
+      window.alert('Ingresá un número entero distinto de cero.');
+      return;
+    }
+    const reason = window.prompt('Motivo obligatorio (por ejemplo: conteo físico, rotura o vencimiento):');
+    if (reason === null) return;
+    if (reason.trim().length < 5) {
+      window.alert('El motivo debe tener al menos 5 caracteres.');
+      return;
+    }
+    if (!window.confirm(`¿Confirmás el ajuste ${delta > 0 ? '+' : ''}${delta} para ${product.name}?`)) return;
+    await onAdjustStock(product.id, delta, reason);
+  };
+
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
@@ -29,7 +48,7 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDele
       name: formData.get('name') as string,
       price: Number(formData.get('price')),
       cost: Number(formData.get('cost')),
-      stock: Number(formData.get('stock')),
+      stock: editingProduct ? editingProduct.stock : Number(formData.get('stock')),
       minStock: Number(formData.get('minStock')),
       category: formData.get('category') as string,
       barcode: formData.get('barcode') as string,
@@ -91,7 +110,7 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDele
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredProducts.map(product => {
-                const margin = ((product.price - product.cost) / product.price * 100).toFixed(0);
+                const margin = product.price > 0 ? ((product.price - product.cost) / product.price * 100).toFixed(0) : '—';
                 const isLowStock = product.stock <= product.minStock;
                 return (
                   <tr key={product.id} className="hover:bg-slate-50/70 transition-colors group">
@@ -141,6 +160,14 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDele
                     </td>
                     <td className="px-8 py-6 text-right">
                       <div className="flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button
+                          type="button"
+                          title="Ajustar stock con motivo"
+                          onClick={() => handleStockAdjustment(product)}
+                          className="p-2.5 text-slate-400 hover:text-emerald-600 hover:bg-white rounded-xl shadow-sm border border-transparent hover:border-slate-200 transition-all"
+                        >
+                          <SlidersHorizontal size={18} />
+                        </button>
                         <button 
                           onClick={() => { setEditingProduct(product); setIsModalOpen(true); }}
                           className="p-2.5 text-slate-400 hover:text-indigo-600 hover:bg-white rounded-xl shadow-sm border border-transparent hover:border-slate-200 transition-all"
@@ -214,8 +241,9 @@ const Inventory: React.FC<InventoryProps> = ({ products, onAdd, onUpdate, onDele
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Stock Inicial</label>
-                  <input name="stock" type="number" defaultValue={editingProduct?.stock} required className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">{editingProduct ? 'Stock actual' : 'Stock inicial'}</label>
+                  <input name="stock" type="number" min="0" defaultValue={editingProduct?.stock} required disabled={Boolean(editingProduct)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold disabled:text-slate-500 disabled:cursor-not-allowed" />
+                  {editingProduct && <p className="text-[10px] text-slate-500 mt-1">Usá “Ajustar stock” para registrar cantidad y motivo.</p>}
                 </div>
                 <div>
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Mínimo Crítico</label>

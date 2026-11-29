@@ -43,7 +43,7 @@ export interface StockMovement {
   productId: string;
   productName: string;
   quantityDelta: number;
-  type: 'sale' | 'sale_void';
+  type: 'sale' | 'sale_void' | 'adjustment';
   referenceId: string;
   timestamp: Date;
   reason?: string;

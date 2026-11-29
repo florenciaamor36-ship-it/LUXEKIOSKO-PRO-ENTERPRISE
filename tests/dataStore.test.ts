@@ -77,16 +77,22 @@ describe('IndexedDB del POS', () => {
     expect(afterVoid.registers[0].balance).toBe(0);
     expect(afterVoid.voids).toHaveLength(1);
     expect(afterVoid.movements).toHaveLength(3);
+    await expect(store.adjustStock('p1', -2, 'Conteo físico')).rejects.toThrow('stock en negativo');
+    await store.adjustStock('p1', 2, 'Conteo físico');
+    const afterAdjustment = await store.loadKioskData();
+    expect(afterAdjustment.products.find(item => item.id === 'p1')?.stock).toBe(3);
+    expect(afterAdjustment.movements[0].type).toBe('adjustment');
+    expect(afterAdjustment.movements[0].quantityDelta).toBe(2);
 
     const backup = await store.createBackup();
     await store.saveProduct({ ...product, name: 'Cambio temporal', stock: 9 });
     await store.restoreBackup(backup);
     const restored = await store.loadKioskData();
     expect(restored.products.find(item => item.id === 'p1')?.name).toBe(product.name);
-    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(1);
+    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(3);
     expect(restored.sales).toHaveLength(2);
     expect(restored.registers[0].balance).toBe(0);
     expect(restored.voids).toHaveLength(1);
-    expect(restored.movements).toHaveLength(3);
+    expect(restored.movements).toHaveLength(4);
   });
 });

@@ -167,6 +167,39 @@ export async function saveProduct(product: Product): Promise<void> {
   await db.put('products', product);
 }
 
+export async function adjustStock(productId: string, quantityDelta: number, reasonInput: string): Promise<void> {
+  const reason = reasonInput.trim();
+  if (!Number.isInteger(quantityDelta) || quantityDelta === 0) throw new Error('El ajuste debe ser un número entero distinto de cero.');
+  if (reason.length < 5) throw new Error('Escribí un motivo de al menos 5 caracteres.');
+  if (reason.length > 300) throw new Error('El motivo no puede superar los 300 caracteres.');
+
+  const db = await getDB();
+  const tx = db.transaction(['products', 'movements'], 'readwrite');
+  try {
+    const product = await tx.objectStore('products').get(productId);
+    if (!product) throw new Error('No se encontró el producto.');
+    const nextStock = product.stock + quantityDelta;
+    if (nextStock < 0) throw new Error('El ajuste dejaría el stock en negativo. No se guardó.');
+    const movement: StockMovement = {
+      id: `ADJ-${Date.now()}-${Math.random().toString(36).slice(2, 8).toUpperCase()}`,
+      productId,
+      productName: product.name,
+      quantityDelta,
+      type: 'adjustment',
+      referenceId: `ADJ-${Date.now()}`,
+      timestamp: new Date(),
+      reason,
+    };
+    await tx.objectStore('products').put({ ...product, stock: nextStock });
+    await tx.objectStore('movements').add(movement);
+    await tx.done;
+  } catch (error) {
+    try { tx.abort(); } catch { /* transaction may already have completed */ }
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function removeProduct(id: string): Promise<void> {
   const db = await getDB();
   const tx = db.transaction(['products', 'movements'], 'readwrite');
@@ -416,7 +449,7 @@ function validateBackup(value: any): asserts value is KioskBackup {
   }
   if (value.movements.some((record: any) => !record || typeof record.id !== 'string' ||
       typeof record.productId !== 'string' || typeof record.productName !== 'string' ||
-      !isFiniteNumber(record.quantityDelta) || !['sale', 'sale_void'].includes(record.type) ||
+      !isFiniteNumber(record.quantityDelta) || !['sale', 'sale_void', 'adjustment'].includes(record.type) ||
       typeof record.referenceId !== 'string' || !Number.isFinite(new Date(record.timestamp).getTime()))) {
     throw new Error('La copia contiene un movimiento de stock con datos inválidos.');
   }
