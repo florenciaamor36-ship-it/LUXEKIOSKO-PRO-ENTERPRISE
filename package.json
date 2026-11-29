@@ -1,0 +1,23 @@
+{
+  "name": "luxekiosko-pro-enterprise",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "4.3.4",
+    "lucide-react": "0.562.0",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "react-hot-toast": "2.6.0",
+    "recharts": "3.6.0"
+  },
+  "devDependencies": {
+    "typescript": "5.7.2",
+    "vite": "6.0.5"
+  }
+}
