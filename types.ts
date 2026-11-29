@@ -25,6 +25,7 @@ export interface Sale {
   total: number;
   paymentMethod: 'cash' | 'card' | 'transfer';
   registerId: string;
+  cashSessionId?: string;
   amountReceived?: number;
   change?: number;
 }
@@ -75,11 +76,34 @@ export interface StockMovement {
   reason?: string;
 }
 
+export interface CashSession {
+  id: string;
+  registerId: string;
+  registerName: string;
+  openedAt: Date;
+  openingAmount: number;
+  status: 'open' | 'closed';
+  closedAt?: Date;
+  expectedAmount?: number;
+  countedAmount?: number;
+  difference?: number;
+}
+
+export interface CashOperation {
+  id: string;
+  registerId: string;
+  cashSessionId: string;
+  type: 'income' | 'expense' | 'sale' | 'refund';
+  amount: number;
+  reason: string;
+  timestamp: Date;
+}
+
 export interface RegisterSession {
   id: string;
   name: string;
   cart: SaleItem[];
-  balance: number; // Total de cobros en efectivo registrados; no equivale a arqueo de caja
+  balance: number; // Efectivo esperado en el cajón; no se considera contado hasta el cierre del turno.
 }
 
 export enum AppView {
@@ -87,7 +111,8 @@ export enum AppView {
   INVENTORY = 'inventory',
   POS = 'pos',
   SALES = 'sales',
-  PURCHASES = 'purchases'
+  PURCHASES = 'purchases',
+  CASH = 'cash'
 }
 
 export interface Category {

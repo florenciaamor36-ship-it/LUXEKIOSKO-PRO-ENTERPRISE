@@ -85,7 +85,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
               const file = event.target.files?.[0];
               event.target.value = '';
               if (!file) return;
-              if (!window.confirm('Restaurar esta copia reemplazará productos, ventas y cajas guardados en este navegador. ¿Continuar?')) return;
+              if (!window.confirm('Restaurar esta copia reemplazará los datos guardados en este navegador, incluidas ventas, caja, compras y proveedores. ¿Continuar?')) return;
               await onImportBackup(file);
             }} />
           </div>
@@ -95,8 +95,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, registers, onExp
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Register Balances */}
         <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
-          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Efectivo registrado por caja</h3>
-          <p className="text-xs text-slate-500 mb-6">Solo suma cobros en efectivo; todavía no descuenta gastos ni retiros y no se sincroniza entre equipos.</p>
+          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Efectivo esperado por caja</h3>
+          <p className="text-xs text-slate-500 mb-6">Saldo esperado local. El conteo y las diferencias quedan en Caja y arqueos; no se sincroniza entre equipos.</p>
           <div className="space-y-4">
             {registers.map(reg => (
               <div key={reg.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">

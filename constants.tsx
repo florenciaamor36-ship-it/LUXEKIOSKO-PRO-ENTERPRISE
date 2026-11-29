@@ -1,6 +1,6 @@
 
 import React from 'react';
-import { LayoutDashboard, Package, ShoppingCart, History, Truck } from 'lucide-react';
+import { LayoutDashboard, Package, ShoppingCart, History, Truck, Wallet } from 'lucide-react';
 import { Product, Category, AppView } from './types';
 
 export const INITIAL_CATEGORIES: Category[] = [
@@ -23,5 +23,6 @@ export const NAVIGATION_ITEMS = [
   { id: AppView.POS, label: 'Venta (POS)', icon: <ShoppingCart size={20} /> },
   { id: AppView.INVENTORY, label: 'Inventario', icon: <Package size={20} /> },
   { id: AppView.SALES, label: 'Historial', icon: <History size={20} /> },
-  { id: AppView.PURCHASES, label: 'Compras', icon: <Truck size={20} /> }
+  { id: AppView.PURCHASES, label: 'Compras', icon: <Truck size={20} /> },
+  { id: AppView.CASH, label: 'Caja y arqueos', icon: <Wallet size={20} /> }
 ];

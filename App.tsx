@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppView, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleVoid, Supplier } from './types';
+import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleVoid, Supplier } from './types';
 import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -7,12 +7,16 @@ import Inventory from './components/Inventory';
 import POS from './components/POS';
 import SalesHistory from './components/SalesHistory';
 import Purchases from './components/Purchases';
+import CashManagement from './components/CashManagement';
 import { Toaster, toast } from 'react-hot-toast';
 import {
   adjustStock,
   commitSale,
   receivePurchase,
   saveSupplier,
+  openCashSession,
+  recordCashOperation,
+  closeCashSession,
   createBackup,
   loadKioskData,
   removeProduct,
@@ -30,6 +34,8 @@ const App: React.FC = () => {
   const [voids, setVoids] = useState<SaleVoid[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [purchases, setPurchases] = useState<Purchase[]>([]);
+  const [cashSessions, setCashSessions] = useState<CashSession[]>([]);
+  const [cashOperations, setCashOperations] = useState<CashOperation[]>([]);
   const [activeRegisterId, setActiveRegisterId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -42,6 +48,8 @@ const App: React.FC = () => {
     setVoids(data.voids);
     setSuppliers(data.suppliers);
     setPurchases(data.purchases);
+    setCashSessions(data.cashSessions);
+    setCashOperations(data.cashOperations);
   }, []);
 
   useEffect(() => {
@@ -54,6 +62,8 @@ const App: React.FC = () => {
       setVoids(data.voids);
       setSuppliers(data.suppliers);
       setPurchases(data.purchases);
+      setCashSessions(data.cashSessions);
+      setCashOperations(data.cashOperations);
       setReady(true);
     }).catch(error => {
       console.error('No se pudo abrir el almacenamiento local:', error);
@@ -134,6 +144,7 @@ const App: React.FC = () => {
       toast.success('Proveedor guardado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el proveedor');
+      throw error;
     }
   };
 
@@ -144,6 +155,41 @@ const App: React.FC = () => {
       toast.success('Compra recibida; el stock quedó actualizado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo registrar la compra');
+      throw error;
+    }
+  };
+
+  const openRegister = async (registerId: string, amount: number) => {
+    try {
+      await openCashSession(registerId, amount);
+      await refreshData();
+      toast.success('Turno de caja abierto');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo abrir la caja');
+      throw error;
+    }
+  };
+
+  const applyCashOperation = async (registerId: string, type: 'income' | 'expense', amount: number, reason: string) => {
+    try {
+      await recordCashOperation(registerId, type, amount, reason);
+      await refreshData();
+      toast.success(type === 'income' ? 'Ingreso de caja registrado' : 'Egreso de caja registrado');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo registrar el movimiento');
+      throw error;
+    }
+  };
+
+  const closeRegister = async (registerId: string, amount: number) => {
+    try {
+      const session = await closeCashSession(registerId, amount);
+      await refreshData();
+      const difference = session.difference ?? 0;
+      toast.success(`Arqueo guardado. Diferencia: ${difference >= 0 ? '+' : ''}${difference.toLocaleString('es-AR')}`);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo cerrar la caja');
+      throw error;
     }
   };
 
@@ -214,6 +260,8 @@ const App: React.FC = () => {
         return <SalesHistory sales={sales} voids={voids} onVoidSale={cancelSale} />;
       case AppView.PURCHASES:
         return <Purchases products={products} suppliers={suppliers} purchases={purchases} onAddSupplier={addSupplier} onReceivePurchase={receiveStockPurchase} />;
+      case AppView.CASH:
+        return <CashManagement registers={registers} cashSessions={cashSessions} cashOperations={cashOperations} onOpen={openRegister} onOperation={applyCashOperation} onClose={closeRegister} />;
       default:
         return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
     }
