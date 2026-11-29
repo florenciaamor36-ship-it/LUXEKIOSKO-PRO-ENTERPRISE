@@ -1,6 +1,6 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { INITIAL_PRODUCTS } from '../constants';
-import type { Product, RegisterSession, Sale, SaleItem } from '../types';
+import type { Product, RegisterSession, Sale, SaleItem, SaleVoid, StockMovement } from '../types';
 
 interface MetaRecord {
   key: string;
@@ -11,6 +11,8 @@ interface KioskDB extends DBSchema {
   products: { key: string; value: Product };
   sales: { key: string; value: Sale };
   registers: { key: string; value: RegisterSession };
+  voids: { key: string; value: SaleVoid };
+  movements: { key: string; value: StockMovement };
   meta: { key: string; value: MetaRecord };
 }
 
@@ -18,16 +20,18 @@ export interface KioskData {
   products: Product[];
   sales: Sale[];
   registers: RegisterSession[];
+  voids: SaleVoid[];
+  movements: StockMovement[];
 }
 
 export interface KioskBackup extends KioskData {
   format: 'luxekiosko-backup';
-  version: 1;
+  version: 2;
   createdAt: string;
 }
 
 const DB_NAME = 'luxekiosko-local';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const LEGACY_KEYS = {
   products: 'kiosk_products',
   sales: 'kiosk_sales',
@@ -48,10 +52,12 @@ function getDB() {
   if (!dbPromise) {
     dbPromise = openDB<KioskDB>(DB_NAME, DB_VERSION, {
       upgrade(db) {
-        db.createObjectStore('products', { keyPath: 'id' });
-        db.createObjectStore('sales', { keyPath: 'id' });
-        db.createObjectStore('registers', { keyPath: 'id' });
-        db.createObjectStore('meta', { keyPath: 'key' });
+        if (!db.objectStoreNames.contains('products')) db.createObjectStore('products', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('sales')) db.createObjectStore('sales', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('registers')) db.createObjectStore('registers', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('voids')) db.createObjectStore('voids', { keyPath: 'saleId' });
+        if (!db.objectStoreNames.contains('movements')) db.createObjectStore('movements', { keyPath: 'id' });
+        if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
       },
     });
   }
@@ -100,6 +106,24 @@ async function initializeDatabase(db: IDBPDatabase<KioskDB>) {
   }
   await tx.done;
 
+  const reconcileTx = db.transaction(['sales', 'registers', 'meta'], 'readwrite');
+  const reconciled = await reconcileTx.objectStore('meta').get('cash-balance-reconciled-v2');
+  if (!reconciled) {
+    const [allSales, allRegisters] = await Promise.all([
+      reconcileTx.objectStore('sales').getAll(),
+      reconcileTx.objectStore('registers').getAll(),
+    ]);
+    const cashTotals = new Map<string, number>();
+    for (const sale of allSales) {
+      if (sale.paymentMethod === 'cash') cashTotals.set(sale.registerId, (cashTotals.get(sale.registerId) || 0) + sale.total);
+    }
+    for (const register of allRegisters) {
+      await reconcileTx.objectStore('registers').put({ ...register, balance: cashTotals.get(register.id) || 0 });
+    }
+    await reconcileTx.objectStore('meta').put({ key: 'cash-balance-reconciled-v2', value: true });
+  }
+  await reconcileTx.done;
+
   const seedTx = db.transaction(['products', 'registers', 'meta'], 'readwrite');
   const alreadySeeded = await seedTx.objectStore('meta').get('initial-data-seeded-v1');
   if (!alreadySeeded) {
@@ -120,17 +144,21 @@ async function initializeDatabase(db: IDBPDatabase<KioskDB>) {
 export async function loadKioskData(): Promise<KioskData> {
   const db = await getDB();
   await initializeDatabase(db);
-  const tx = db.transaction(['products', 'sales', 'registers'], 'readonly');
-  const [products, sales, registers] = await Promise.all([
+  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'movements'], 'readonly');
+  const [products, sales, registers, voids, movements] = await Promise.all([
     tx.objectStore('products').getAll(),
     tx.objectStore('sales').getAll(),
     tx.objectStore('registers').getAll(),
+    tx.objectStore('voids').getAll(),
+    tx.objectStore('movements').getAll(),
   ]);
   await tx.done;
   return {
     products,
     sales: sales.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
     registers,
+    voids,
+    movements: movements.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()),
   };
 }
 
@@ -141,7 +169,14 @@ export async function saveProduct(product: Product): Promise<void> {
 
 export async function removeProduct(id: string): Promise<void> {
   const db = await getDB();
-  await db.delete('products', id);
+  const tx = db.transaction(['products', 'movements'], 'readwrite');
+  const history = await tx.objectStore('movements').getAll();
+  if (history.some(movement => movement.productId === id)) {
+    await tx.done;
+    throw new Error('Este producto tiene movimientos en el historial y no se puede borrar. Podés editar sus datos en Inventario.');
+  }
+  await tx.objectStore('products').delete(id);
+  await tx.done;
 }
 
 export async function saveRegisterCart(registerId: string, cart: SaleItem[]): Promise<void> {
@@ -178,7 +213,7 @@ export async function commitSale(
   }
 
   const db = await getDB();
-  const tx = db.transaction(['products', 'sales', 'registers'], 'readwrite');
+  const tx = db.transaction(['products', 'sales', 'registers', 'movements'], 'readwrite');
   try {
     const productsStore = tx.objectStore('products');
     const registersStore = tx.objectStore('registers');
@@ -231,6 +266,18 @@ export async function commitSale(
       await productsStore.put({ ...product, stock: product.stock - item.quantity });
     }
     await tx.objectStore('sales').add(sale);
+    const movementsStore = tx.objectStore('movements');
+    for (const item of saleItems) {
+      await movementsStore.add({
+        id: `${sale.id}:sale:${item.productId}`,
+        productId: item.productId,
+        productName: item.name,
+        quantityDelta: -item.quantity,
+        type: 'sale',
+        referenceId: sale.id,
+        timestamp: sale.timestamp,
+      });
+    }
     await registersStore.put({
       ...register,
       cart: [],
@@ -245,11 +292,68 @@ export async function commitSale(
   }
 }
 
+export async function voidSale(saleId: string, reasonInput: string): Promise<SaleVoid> {
+  const reason = reasonInput.trim();
+  if (reason.length < 5) throw new Error('Escribí un motivo de al menos 5 caracteres.');
+  if (reason.length > 300) throw new Error('El motivo no puede superar los 300 caracteres.');
+
+  const db = await getDB();
+  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'movements'], 'readwrite');
+  try {
+    const sale = await tx.objectStore('sales').get(saleId);
+    if (!sale) throw new Error('No se encontró esa venta.');
+    if (await tx.objectStore('voids').get(saleId)) throw new Error('Esta venta ya fue anulada.');
+    const register = await tx.objectStore('registers').get(sale.registerId);
+    if (!register) throw new Error('No se encontró la caja asociada. No se anuló la venta.');
+    if (sale.paymentMethod === 'cash' && register.balance < sale.total) {
+      throw new Error('El efectivo acumulado de la caja no alcanza para revertir este cobro. Revisá la caja antes de anular.');
+    }
+
+    const timestamp = new Date();
+    const productsStore = tx.objectStore('products');
+    for (const item of sale.items) {
+      const product = await productsStore.get(item.productId);
+      if (!product) throw new Error(`No se encuentra ${item.name} en el inventario; no se anuló la venta.`);
+      await productsStore.put({ ...product, stock: product.stock + item.quantity });
+      await tx.objectStore('movements').add({
+        id: `${sale.id}:void:${item.productId}`,
+        productId: product.id,
+        productName: product.name,
+        quantityDelta: item.quantity,
+        type: 'sale_void',
+        referenceId: sale.id,
+        timestamp,
+        reason,
+      });
+    }
+
+    const record: SaleVoid = {
+      id: `VOID-${sale.id}`,
+      saleId,
+      timestamp,
+      reason,
+      paymentMethod: sale.paymentMethod,
+      cashReversed: sale.paymentMethod === 'cash' ? sale.total : 0,
+    };
+    await tx.objectStore('voids').add(record);
+    await tx.objectStore('registers').put({
+      ...register,
+      balance: Math.max(0, register.balance - record.cashReversed),
+    });
+    await tx.done;
+    return record;
+  } catch (error) {
+    try { tx.abort(); } catch { /* transaction may already have completed */ }
+    await tx.done.catch(() => undefined);
+    throw error;
+  }
+}
+
 export async function createBackup(): Promise<KioskBackup> {
   const data = await loadKioskData();
   return {
     format: 'luxekiosko-backup',
-    version: 1,
+    version: 2,
     createdAt: new Date().toISOString(),
     ...data,
   };
@@ -260,7 +364,7 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 function validateBackup(value: any): asserts value is KioskBackup {
-  if (!value || value.format !== 'luxekiosko-backup' || value.version !== 1 ||
+  if (!value || value.format !== 'luxekiosko-backup' || ![1, 2].includes(value.version) ||
       !Array.isArray(value.products) || !Array.isArray(value.sales) || !Array.isArray(value.registers)) {
     throw new Error('El archivo no es una copia válida de LuxeKiosko.');
   }
@@ -297,14 +401,33 @@ function validateBackup(value: any): asserts value is KioskBackup {
       throw new Error('La copia contiene una caja con datos inválidos.');
     }
   }
+  if (value.version === 1) {
+    value.voids = [];
+    value.movements = [];
+    value.version = 2;
+  }
+  if (!Array.isArray(value.voids) || !Array.isArray(value.movements)) {
+    throw new Error('La copia no contiene los registros de auditoría esperados.');
+  }
+  if (value.voids.some((record: any) => !record || typeof record.saleId !== 'string' ||
+      typeof record.reason !== 'string' || record.reason.trim().length < 5 ||
+      !Number.isFinite(new Date(record.timestamp).getTime()) || !isFiniteNumber(record.cashReversed))) {
+    throw new Error('La copia contiene una anulación con datos inválidos.');
+  }
+  if (value.movements.some((record: any) => !record || typeof record.id !== 'string' ||
+      typeof record.productId !== 'string' || typeof record.productName !== 'string' ||
+      !isFiniteNumber(record.quantityDelta) || !['sale', 'sale_void'].includes(record.type) ||
+      typeof record.referenceId !== 'string' || !Number.isFinite(new Date(record.timestamp).getTime()))) {
+    throw new Error('La copia contiene un movimiento de stock con datos inválidos.');
+  }
 }
 
 export async function restoreBackup(backup: unknown): Promise<void> {
   validateBackup(backup);
   const db = await getDB();
-  const tx = db.transaction(['products', 'sales', 'registers'], 'readwrite');
+  const tx = db.transaction(['products', 'sales', 'registers', 'voids', 'movements'], 'readwrite');
   try {
-    for (const storeName of ['products', 'sales', 'registers'] as const) {
+    for (const storeName of ['products', 'sales', 'registers', 'voids', 'movements'] as const) {
       const store = tx.objectStore(storeName);
       await store.clear();
       const records = backup[storeName];

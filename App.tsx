@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppView, Product, RegisterSession, Sale, SaleItem } from './types';
+import { AppView, Product, RegisterSession, Sale, SaleItem, SaleVoid } from './types';
 import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -12,6 +12,7 @@ import {
   createBackup,
   loadKioskData,
   removeProduct,
+  voidSale,
   restoreBackup,
   saveProduct,
   saveRegisterCart,
@@ -22,6 +23,7 @@ const App: React.FC = () => {
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
   const [registers, setRegisters] = useState<RegisterSession[]>([]);
+  const [voids, setVoids] = useState<SaleVoid[]>([]);
   const [activeRegisterId, setActiveRegisterId] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -31,6 +33,7 @@ const App: React.FC = () => {
     setProducts(data.products);
     setSales(data.sales);
     setRegisters(data.registers);
+    setVoids(data.voids);
   }, []);
 
   useEffect(() => {
@@ -40,6 +43,7 @@ const App: React.FC = () => {
       setProducts(data.products);
       setSales(data.sales);
       setRegisters(data.registers);
+      setVoids(data.voids);
       setReady(true);
     }).catch(error => {
       console.error('No se pudo abrir el almacenamiento local:', error);
@@ -103,6 +107,16 @@ const App: React.FC = () => {
     return sale;
   };
 
+  const cancelSale = async (saleId: string, reason: string) => {
+    try {
+      await voidSale(saleId, reason);
+      await refreshData();
+      toast.success('Venta anulada; quedó registrada la reposición de stock.');
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'No se pudo anular la venta');
+    }
+  };
+
   const exportBackup = async () => {
     try {
       const backup = await createBackup();
@@ -157,7 +171,7 @@ const App: React.FC = () => {
           />
         );
       case AppView.SALES:
-        return <SalesHistory sales={sales} />;
+        return <SalesHistory sales={sales} voids={voids} onVoidSale={cancelSale} />;
       default:
         return <Dashboard products={products} sales={sales} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
     }

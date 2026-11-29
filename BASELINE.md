@@ -15,10 +15,12 @@ El archivo `app.py` de la publicación original es un ZIP convencional con conte
 ## Etapa de persistencia agregada en esta rama
 
 - IndexedDB local, con migración automática inicial desde los tres valores `localStorage` antiguos.
-- La venta valida caja, productos y stock actuales; escritura de venta, stock y efectivo se realiza en una transacción IndexedDB. El precio usado al cobrar se vuelve a leer de la base, no del carrito.
+- La venta valida caja, productos y stock actuales; venta, stock, efectivo y movimientos quedan en una transacción IndexedDB. El precio usado al cobrar se vuelve a leer de la base, no del carrito.
 - El escáner agrega el producto por código exacto cuando el lector envía Enter. Efectivo recibido/vuelto se guarda en la venta; tarjeta y transferencia no incrementan el acumulado de efectivo.
-- Botones de exportar/restaurar copia JSON desde el Panel; la restauración valida el formato, pide confirmación y reemplaza los tres conjuntos dentro de una transacción.
-- CI ejecuta comprobación TypeScript, pruebas de persistencia y build. Las pruebas automatizadas verifican migración, atomicidad en error de stock, cálculo de vuelto, tarjeta y restauración.
+- La anulación total exige motivo, conserva la venta original, registra auditoría, repone stock y revierte efectivo cuando corresponde; una segunda anulación se rechaza. Productos con movimientos no se borran para preservar historial.
+- La migración recalcula el efectivo acumulado desde ventas históricas en efectivo; se excluyen tarjetas y transferencias que antes también se sumaban.
+- Botones de exportar/restaurar copia JSON desde el Panel; restauración valida formato y contiene movimientos/anulaciones para preservar la auditoría.
+- CI ejecuta comprobación TypeScript, pruebas de persistencia y build. Las pruebas automatizadas verifican migración, atomicidad, vuelto, movimientos, anulación duplicada y restauración.
 
 ## Límites y verificaciones pendientes
 

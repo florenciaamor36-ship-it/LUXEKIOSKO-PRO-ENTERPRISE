@@ -37,7 +37,9 @@ Productos, ventas y cajas se guardan en IndexedDB, con migración automática de
 
 Desde el Panel se puede descargar una copia JSON y restaurarla; restaurar reemplaza los datos actuales y pide confirmación. El almacenamiento y los respaldos no están cifrados y son locales a este perfil/dispositivo; protegé los archivos de copia.
 
-La prueba automática cubre migración, total basado en precio vigente, venta atómica, stock insuficiente, efectivo/vuelto, que tarjeta no infle el efectivo y exportar/restaurar una copia. Aún faltan anulaciones/devoluciones auditables, pagos combinados si se requieren, verificación con un escáner/impresora físicos, arqueos de caja, permisos, sincronización multi-caja, compras/proveedores y ARCA. No usar todavía para ventas reales.
+El historial permite anular una venta completa con motivo y confirmación: conserva la venta original, registra la anulación y cada movimiento de stock, repone productos y revierte el importe en efectivo si corresponde. No permite anularla dos veces. Los productos con movimientos no se borran para no romper trazabilidad. El efectivo acumulado se recalcula al migrar usando solo ventas en efectivo, porque el código anterior mezclaba todos los medios de pago.
+
+Las pruebas cubren migración, precio actual, venta transaccional, falta de stock/efectivo, vuelto, tarjeta, anulación única, reposición, registro de auditoría y respaldo/restauración. Aún faltan devoluciones parciales, pagos combinados si se requieren, test con escáner/impresora físicos, arqueo real con ingresos/egresos, permisos, sincronización multi-caja, compras/proveedores y ARCA. No usar todavía para ventas reales.
 
 A pedido de la usuaria, se eliminó de esta copia la función de consultor IA, el menú asociado y el código de conexión a Gemini. El POS no necesita Gemini para vender ni administrar el inventario.
 

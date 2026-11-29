@@ -9,7 +9,7 @@ const secondProduct = {
   id: 'p2', name: 'Gaseosa prueba', price: 200, cost: 90,
   stock: 2, minStock: 0, category: 'Prueba', barcode: '456',
 };
-const register = { id: 'r1', name: 'Caja prueba', cart: [], balance: 0 };
+const register = { id: 'r1', name: 'Caja prueba', cart: [], balance: 999 };
 
 class MemoryStorage {
   private values = new Map<string, string>();
@@ -40,7 +40,7 @@ describe('IndexedDB del POS', () => {
     const store = await import('../services/dataStore');
     const migrated = await store.loadKioskData();
     expect(migrated.products).toEqual([product, secondProduct]);
-    expect(migrated.registers).toEqual([register]);
+    expect(migrated.registers[0].balance).toBe(0); // Recalcula saldo legado sin respaldo de pagos en efectivo.
 
     const sale = await store.commitSale('r1', [{
       productId: 'p1', name: 'Nombre antiguo', quantity: 1, price: 1, total: 1,
@@ -48,6 +48,7 @@ describe('IndexedDB del POS', () => {
     expect(sale.total).toBe(100); // El importe se toma del producto actual en la base.
     expect(sale.amountReceived).toBe(150);
     expect(sale.change).toBe(50);
+    await expect(store.removeProduct('p1')).rejects.toThrow('no se puede borrar');
 
     await expect(store.commitSale('r1', [{
       productId: 'p1', name: product.name, quantity: 1, price: 100, total: 100,
@@ -68,13 +69,24 @@ describe('IndexedDB del POS', () => {
     const afterCardSale = await store.loadKioskData();
     expect(afterCardSale.registers[0].balance).toBe(100); // Tarjeta no suma efectivo al cajón.
 
+    const audit = await store.voidSale(sale.id, 'Venta de prueba anulada');
+    expect(audit.saleId).toBe(sale.id);
+    await expect(store.voidSale(sale.id, 'Intento duplicado')).rejects.toThrow('ya fue anulada');
+    const afterVoid = await store.loadKioskData();
+    expect(afterVoid.products.find(item => item.id === 'p1')?.stock).toBe(1);
+    expect(afterVoid.registers[0].balance).toBe(0);
+    expect(afterVoid.voids).toHaveLength(1);
+    expect(afterVoid.movements).toHaveLength(3);
+
     const backup = await store.createBackup();
     await store.saveProduct({ ...product, name: 'Cambio temporal', stock: 9 });
     await store.restoreBackup(backup);
     const restored = await store.loadKioskData();
     expect(restored.products.find(item => item.id === 'p1')?.name).toBe(product.name);
-    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(0);
+    expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(1);
     expect(restored.sales).toHaveLength(2);
-    expect(restored.registers[0].balance).toBe(100);
+    expect(restored.registers[0].balance).toBe(0);
+    expect(restored.voids).toHaveLength(1);
+    expect(restored.movements).toHaveLength(3);
   });
 });

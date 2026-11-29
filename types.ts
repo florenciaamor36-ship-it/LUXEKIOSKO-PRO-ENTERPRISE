@@ -29,6 +29,26 @@ export interface Sale {
   change?: number;
 }
 
+export interface SaleVoid {
+  id: string;
+  saleId: string;
+  timestamp: Date;
+  reason: string;
+  paymentMethod: Sale['paymentMethod'];
+  cashReversed: number;
+}
+
+export interface StockMovement {
+  id: string;
+  productId: string;
+  productName: string;
+  quantityDelta: number;
+  type: 'sale' | 'sale_void';
+  referenceId: string;
+  timestamp: Date;
+  reason?: string;
+}
+
 export interface RegisterSession {
   id: string;
   name: string;

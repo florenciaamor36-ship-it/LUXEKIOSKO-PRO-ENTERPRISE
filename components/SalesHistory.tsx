@@ -1,18 +1,21 @@
-
 import React from 'react';
-import { Sale } from '../types';
-import { Clock, Tag, CreditCard, Banknote, Landmark, ExternalLink } from 'lucide-react';
+import { Sale, SaleVoid } from '../types';
+import { Clock, CreditCard, Banknote, Landmark, Ban, ShieldCheck } from 'lucide-react';
 import { formatARS } from '../utils/format';
+import { toast } from 'react-hot-toast';
 
 interface SalesHistoryProps {
   sales: Sale[];
+  voids: SaleVoid[];
+  onVoidSale: (saleId: string, reason: string) => Promise<void>;
 }
 
-const SalesHistory: React.FC<SalesHistoryProps> = ({ sales }) => {
-  const sortedSales = [...sales].sort((a, b) => b.timestamp.getTime() - a.timestamp.getTime());
+const SalesHistory: React.FC<SalesHistoryProps> = ({ sales, voids, onVoidSale }) => {
+  const sortedSales = [...sales].sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  const voidBySale = new Map(voids.map(record => [record.saleId, record]));
 
   const getPaymentIcon = (method: Sale['paymentMethod']) => {
-    switch(method) {
+    switch (method) {
       case 'cash': return <Banknote size={16} className="text-green-600" />;
       case 'card': return <CreditCard size={16} className="text-blue-600" />;
       case 'transfer': return <Landmark size={16} className="text-purple-600" />;
@@ -20,16 +23,30 @@ const SalesHistory: React.FC<SalesHistoryProps> = ({ sales }) => {
   };
 
   const getPaymentLabel = (method: Sale['paymentMethod']) => {
-    switch(method) {
+    switch (method) {
       case 'cash': return 'Efectivo';
       case 'card': return 'Tarjeta';
       case 'transfer': return 'Transferencia';
     }
   };
 
+  const requestVoid = async (sale: Sale) => {
+    const reason = window.prompt(`Motivo obligatorio para anular la venta ${sale.id} (mínimo 5 caracteres):`);
+    if (reason === null) return;
+    if (reason.trim().length < 5) {
+      toast.error('El motivo debe tener al menos 5 caracteres.');
+      return;
+    }
+    if (!window.confirm(`¿Anular completamente ${sale.id} por ${formatARS(sale.total)}? Se repondrá el stock y quedará el motivo en el historial.`)) return;
+    await onVoidSale(sale.id, reason);
+  };
+
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-800">Historial de Ventas</h1>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-800">Historial de Ventas</h1>
+        <p className="text-sm text-gray-500 mt-1">Las anulaciones se conservan como auditoría; no se borra la venta original.</p>
+      </div>
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">
@@ -38,60 +55,61 @@ const SalesHistory: React.FC<SalesHistoryProps> = ({ sales }) => {
               <tr>
                 <th className="px-6 py-4">Fecha y Hora</th>
                 <th className="px-6 py-4">Productos</th>
-                <th className="px-6 py-4">Método de Pago</th>
+                <th className="px-6 py-4">Pago / Estado</th>
                 <th className="px-6 py-4">Total</th>
-                <th className="px-6 py-4 text-right">Detalle</th>
+                <th className="px-6 py-4 text-right">Acción / auditoría</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {sortedSales.map(sale => (
-                <tr key={sale.id} className="hover:bg-gray-50 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      <Clock size={16} className="text-gray-400" />
-                      <div>
-                        <p className="font-medium text-gray-800">{sale.timestamp.toLocaleDateString()}</p>
-                        <p className="text-xs text-gray-400">{sale.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</p>
+              {sortedSales.map(sale => {
+                const voidRecord = voidBySale.get(sale.id);
+                return (
+                  <tr key={sale.id} className={`hover:bg-gray-50 transition-colors ${voidRecord ? 'bg-rose-50/40' : ''}`}>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        <Clock size={16} className="text-gray-400" />
+                        <div>
+                          <p className="font-medium text-gray-800">{new Date(sale.timestamp).toLocaleDateString('es-AR')}</p>
+                          <p className="text-xs text-gray-400">{new Date(sale.timestamp).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' })}</p>
+                          <p className="text-[10px] text-gray-400">{sale.id}</p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex flex-wrap gap-1">
-                      {sale.items.slice(0, 2).map((item, i) => (
-                        <span key={i} className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">
-                          {item.quantity}x {item.name}
-                        </span>
-                      ))}
-                      {sale.items.length > 2 && (
-                        <span className="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-bold">
-                          +{sale.items.length - 2} más
-                        </span>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex flex-wrap gap-1">
+                        {sale.items.slice(0, 2).map((item, i) => (
+                          <span key={i} className="text-[10px] bg-gray-100 text-gray-600 px-2 py-0.5 rounded-full font-medium">{item.quantity}x {item.name}</span>
+                        ))}
+                        {sale.items.length > 2 && <span className="text-[10px] bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full font-bold">+{sale.items.length - 2} más</span>}
+                      </div>
+                    </td>
+                    <td className="px-6 py-4">
+                      <div className="flex items-center gap-2">
+                        {getPaymentIcon(sale.paymentMethod)}
+                        <span className="text-xs font-medium">{getPaymentLabel(sale.paymentMethod)}</span>
+                      </div>
+                      {voidRecord && <span className="inline-flex items-center gap-1 mt-2 text-[10px] font-black uppercase text-rose-700"><Ban size={12} /> Anulada</span>}
+                    </td>
+                    <td className="px-6 py-4">
+                      <span className={`font-bold ${voidRecord ? 'line-through text-gray-400' : 'text-gray-800'}`}>{formatARS(sale.total)}</span>
+                    </td>
+                    <td className="px-6 py-4 text-right">
+                      {voidRecord ? (
+                        <div className="max-w-xs ml-auto text-left text-xs text-rose-800">
+                          <p className="inline-flex items-center gap-1 font-bold"><ShieldCheck size={13} /> Auditoría</p>
+                          <p>Motivo: {voidRecord.reason}</p>
+                          <p>{new Date(voidRecord.timestamp).toLocaleString('es-AR')}</p>
+                        </div>
+                      ) : (
+                        <button type="button" onClick={() => requestVoid(sale)} className="inline-flex items-center gap-2 rounded-lg border border-rose-200 px-3 py-2 text-xs font-bold text-rose-700 hover:bg-rose-50">
+                          <Ban size={14} /> Anular venta
+                        </button>
                       )}
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-2">
-                      {getPaymentIcon(sale.paymentMethod)}
-                      <span className="text-xs font-medium">{getPaymentLabel(sale.paymentMethod)}</span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <span className="font-bold text-gray-800">{formatARS(sale.total)}</span>
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <button className="p-2 text-gray-400 hover:text-blue-600 transition-colors">
-                      <ExternalLink size={18} />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-              {sales.length === 0 && (
-                <tr>
-                  <td colSpan={5} className="py-20 text-center text-gray-400">
-                    Aún no se han registrado ventas.
-                  </td>
-                </tr>
-              )}
+                    </td>
+                  </tr>
+                );
+              })}
+              {sales.length === 0 && <tr><td colSpan={5} className="py-20 text-center text-gray-400">Aún no se han registrado ventas.</td></tr>}
             </tbody>
           </table>
         </div>
