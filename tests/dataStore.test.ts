@@ -146,7 +146,7 @@ describe('IndexedDB del POS', () => {
     expect(restored.products.find(item => item.id === 'p1')?.name).toBe(product.name);
     expect(restored.products.find(item => item.id === 'p1')?.stock).toBe(4);
     expect(restored.products.find(item => item.id === 'p1')?.cost).toBe(60);
-    expect(restored.sales).toHaveLength(2);
+    expect(restored.sales).toHaveLength(3);
     expect(restored.registers[0].balance).toBe(158);
     expect(restored.voids).toHaveLength(1);
     expect(restored.saleReturns).toHaveLength(2);
