@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { Product, StockMovement } from '../types';
 import StockMovementHistory from './StockMovementHistory';
-import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, Edit3, Trash2, X, MoreVertical, SlidersHorizontal } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '../constants';
 import PageHeading from './PageHeading';
 import { formatARS } from '../utils/format';
