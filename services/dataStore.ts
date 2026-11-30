@@ -563,7 +563,7 @@ export async function commitSale(
     const total = saleItems.reduce((sum, item) => sum + item.total, 0);
     if (!Number.isFinite(total) || total < 0) throw new Error('El total de la venta no es válido.');
     const requestedPayments: SalePayment[] = typeof paymentInput === 'string'
-      ? [{ method: paymentInput, amount: total }]
+      ? [{ method: paymentInput as SalePayment['method'], amount: total }]
       : paymentInput;
     const paymentsByMethod = new Map<SalePayment['method'], number>();
     for (const payment of requestedPayments) {

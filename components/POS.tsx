@@ -126,7 +126,7 @@ const POS: React.FC<POSProps> = ({
         { method: 'card', amount: splitCardAmount },
         { method: 'transfer', amount: roundMoney(splitTransferAmount) },
       ].filter(payment => payment.amount > 0)
-    : [{ method: paymentMethod, amount: total }];
+    : [{ method: paymentMethod as SalePayment['method'], amount: total }];
 
   const handleFinishSale = async () => {
     if (cart.length === 0 || processingSale) return;
