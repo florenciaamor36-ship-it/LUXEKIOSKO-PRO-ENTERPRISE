@@ -308,9 +308,9 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen pixar-stage-bg">
+    <div className="flex min-h-screen pixar-stage-bg lg:h-screen lg:min-h-0 lg:overflow-hidden">
       <Sidebar currentView={view} onViewChange={setView} items={NAVIGATION_ITEMS} />
-      <main className="flex-1 p-4 md:p-8 lg:p-4 xl:p-5 overflow-y-auto max-h-screen">
+      <main className="min-h-0 flex-1 p-4 md:p-8 lg:p-4 xl:p-5 overflow-y-auto max-h-screen lg:h-screen lg:max-h-none">
         <div key={view} className="max-w-[1600px] mx-auto page-enter">{renderView()}</div>
       </main>
       <Toaster position="top-center" />

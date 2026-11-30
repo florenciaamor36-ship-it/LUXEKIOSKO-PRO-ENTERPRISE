@@ -402,3 +402,112 @@ svg {
     transition: none !important;
   }
 }
+
+/* Desktop density: keep one page-level scrollbar instead of nested browser/panel scrollbars. */
+@media (min-width: 1024px) {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .pixar-stage-bg {
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .pixar-stage-bg > aside {
+    height: 100dvh;
+  }
+
+  .pixar-stage-bg > main {
+    box-sizing: border-box;
+    height: 100dvh;
+    max-height: 100dvh;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 12px !important;
+    scrollbar-width: thin;
+    scrollbar-gutter: stable;
+  }
+
+  .pixar-stage-bg > main .page-enter {
+    padding-bottom: 4px;
+  }
+
+  .pixar-stage-bg > main .page-enter header h1 {
+    font-size: 1.65rem;
+    line-height: 1.15;
+  }
+
+  .pixar-stage-bg > main .page-enter header > div:last-child {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+
+  .pixar-stage-bg > main .space-y-8 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.9rem !important;
+  }
+
+  .pixar-stage-bg > main .space-y-6 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.7rem !important;
+  }
+
+  .pixar-stage-bg > main .space-y-5 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.6rem !important;
+  }
+
+  .pixar-stage-bg > main .space-y-4 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.5rem !important;
+  }
+
+  .pixar-stage-bg > main .space-y-3 > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.4rem !important;
+  }
+
+  .pixar-stage-bg > main section[class~="p-8"],
+  .pixar-stage-bg > main section[class~="p-6"],
+  .pixar-stage-bg > main div[class~="p-8"],
+  .pixar-stage-bg > main div[class~="p-6"] {
+    padding: 0.9rem !important;
+  }
+
+  .pixar-stage-bg > main th,
+  .pixar-stage-bg > main td {
+    padding-block: 0.45rem !important;
+    padding-inline: 0.7rem !important;
+  }
+
+  .pixar-stage-bg > aside nav {
+    margin-top: 0.35rem;
+    padding: 0.75rem;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+
+  .pixar-stage-bg > aside nav > :not([hidden]) ~ :not([hidden]) {
+    margin-top: 0.35rem !important;
+  }
+
+  .pixar-stage-bg > aside nav button {
+    min-height: 2.65rem;
+    padding-block: 0.55rem;
+  }
+
+  /* Long histories use the page's scrollbar rather than creating a second vertical one. */
+  .pixar-stage-bg > main [class~="max-h-[26rem]"],
+  .pixar-stage-bg > main [class~="max-h-[520px]"] {
+    max-height: none !important;
+    overflow-y: visible !important;
+  }
+
+  /* Keep the checkout fitting the desktop work area; the cart can still scroll when needed. */
+  .pixar-stage-bg > main .page-enter > div[class*="calc(100vh-160px)"] {
+    height: calc(100dvh - 84px);
+    min-height: 560px;
+  }
+}
