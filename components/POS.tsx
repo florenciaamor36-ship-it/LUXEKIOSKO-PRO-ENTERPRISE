@@ -2,7 +2,7 @@
 import React, { useState, useMemo } from 'react';
 import { Product, SaleItem, Sale, SalePayment, RegisterSession } from '../types';
 import { getPaymentMethodLabel, getSalePaymentBreakdown, roundMoney } from '../utils/payments';
-import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Landmark, ShoppingBag, Zap, Monitor, ArrowLeft, Printer, CheckCircle2, Camera } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Landmark, ShoppingBag, Zap, ArrowLeft, Printer, CheckCircle2, Camera } from 'lucide-react';
 import BarcodeCameraScanner from './BarcodeCameraScanner';
 import { toast } from 'react-hot-toast';
 import { formatARS } from '../utils/format';
@@ -195,8 +195,8 @@ const POS: React.FC<POSProps> = ({
               onClick={() => onSelectRegister(reg.id)}
               className="group bg-white p-8 rounded-[2.5rem] border border-slate-200/60 shadow-sm hover:shadow-2xl hover:shadow-indigo-500/10 hover:-translate-y-2 transition-all duration-300 text-left flex flex-col items-center"
             >
-              <div className="w-20 h-20 bg-slate-50 rounded-full flex items-center justify-center mb-6 group-hover:bg-indigo-600 group-hover:text-white transition-colors duration-300">
-                <Monitor size={32} />
+              <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-[1.75rem] border-2 border-white bg-gradient-to-br from-sky-50 via-indigo-100 to-blue-200 p-2 shadow-lg transition-all duration-300 group-hover:-translate-y-1 group-hover:shadow-xl" style={{ boxShadow: "0 9px 17px rgba(37,99,235,0.18), inset 0 4px 7px rgba(255,255,255,0.95), inset 0 -4px 7px rgba(37,99,235,0.12)" }}>
+                <TerminalMachineIcon />
               </div>
               <h3 className="text-2xl font-black text-slate-800 mb-1">{reg.name}</h3>
               <p className="text-[10px] font-black text-slate-400 uppercase tracking-[0.2em] mb-4">Terminal {reg.id}</p>
@@ -481,5 +481,33 @@ const POS: React.FC<POSProps> = ({
     </>
   );
 };
+
+
+const TerminalMachineIcon: React.FC = () => (
+  <svg width="84" height="84" viewBox="0 0 160 160" role="img" aria-label="Terminal de venta" style={{ display: "block", width: "100%", height: "100%", overflow: "visible" }}>
+    <defs>
+      <linearGradient id="terminalCase" x1="33" y1="24" x2="130" y2="101" gradientUnits="userSpaceOnUse"><stop stopColor="#B6F3FF"/><stop offset=".36" stopColor="#58C5F6"/><stop offset="1" stopColor="#315DD0"/></linearGradient>
+      <linearGradient id="terminalScreen" x1="48" y1="38" x2="113" y2="83" gradientUnits="userSpaceOnUse"><stop stopColor="#F0FFFF"/><stop offset=".4" stopColor="#9BF1FF"/><stop offset="1" stopColor="#50B8EF"/></linearGradient>
+      <linearGradient id="terminalStand" x1="70" y1="95" x2="95" y2="126" gradientUnits="userSpaceOnUse"><stop stopColor="#F4FCFF"/><stop offset=".55" stopColor="#A8D9F1"/><stop offset="1" stopColor="#598DBB"/></linearGradient>
+      <linearGradient id="terminalBase" x1="27" y1="119" x2="132" y2="148" gradientUnits="userSpaceOnUse"><stop stopColor="#9BE8FF"/><stop offset=".48" stopColor="#4C9FEA"/><stop offset="1" stopColor="#294FB5"/></linearGradient>
+      <linearGradient id="terminalCoin" x1="112" y1="93" x2="136" y2="117" gradientUnits="userSpaceOnUse"><stop stopColor="#FFF4A8"/><stop offset="1" stopColor="#F4A72C"/></linearGradient>
+      <filter id="terminalShadow" x="16" y="13" width="132" height="143" colorInterpolationFilters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="4"/><feOffset dy="5"/><feComponentTransfer><feFuncA type="linear" slope=".22"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    </defs>
+    <g filter="url(#terminalShadow)" strokeLinejoin="round">
+      <path d="M33 32c0-9 7-16 16-16h62c9 0 16 7 16 16v49c0 9-7 16-16 16H49c-9 0-16-7-16-16V32Z" fill="url(#terminalCase)" stroke="#2556B5" strokeWidth="4"/>
+      <path d="M43 32c0-4 2-6 6-6h63c4 0 6 2 6 6v42H43V32Z" fill="url(#terminalScreen)" stroke="#E2FCFF" strokeWidth="2"/>
+      <path d="M49 34c16-7 40-8 56-3" stroke="#FFF" strokeWidth="4" strokeLinecap="round" opacity=".8"/>
+      <path d="M51 65v-9h8v9m7 0V50h8v15m7 0V44h8v21m7 0V39h8v26" fill="#4D8DD1" stroke="#3477BF" strokeWidth="2" strokeLinejoin="round"/>
+      <path d="M63 96h34v17H63z" fill="url(#terminalStand)" stroke="#4C81A9" strokeWidth="3"/>
+      <path d="M54 114c0-3 2-5 5-5h42c3 0 5 2 5 5v8H54v-8Z" fill="#D9F5FF" stroke="#4C81A9" strokeWidth="3"/>
+      <path d="M26 124c0-6 4-10 10-10h88c6 0 10 4 10 10v10c0 6-4 10-10 10H36c-6 0-10-4-10-10v-10Z" fill="url(#terminalBase)" stroke="#204A9D" strokeWidth="4"/>
+      <path d="M39 122h83" stroke="#F0FDFF" strokeWidth="4" strokeLinecap="round" opacity=".75"/>
+      <path d="M49 134h43" stroke="#174382" strokeWidth="3" strokeLinecap="round" opacity=".45"/>
+      <circle cx="110" cy="133" r="3" fill="#C3FBFF"/>
+      <circle cx="124" cy="100" r="13" fill="url(#terminalCoin)" stroke="#B97622" strokeWidth="3"/>
+      <path d="M124 93v14m-4-10c0-2 2-3 4-3s4 1 4 3-2 3-4 3-4 1-4 3 2 3 4 3 4-1 4-3" stroke="#AD711D" strokeWidth="2" strokeLinecap="round"/>
+    </g>
+  </svg>
+);
 
 export default POS;
