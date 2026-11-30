@@ -9,8 +9,8 @@ import { formatARS } from '../utils/format';
 interface InventoryProps {
   products: Product[];
   movements: StockMovement[];
-  onAdd: (product: Omit<Product, 'id'>) => void;
-  onUpdate: (id: string, updates: Partial<Product>) => void;
+  onAdd: (product: Omit<Product, 'id'>) => Promise<void>;
+  onUpdate: (id: string, updates: Partial<Product>) => Promise<void>;
   onDelete: (id: string) => void;
   onAdjustStock: (id: string, delta: number, reason: string) => Promise<void>;
 }
@@ -43,7 +43,7 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
     await onAdjustStock(product.id, delta, reason);
   };
 
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
     const productData = {
@@ -56,13 +56,17 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
       barcode: formData.get('barcode') as string,
     };
 
-    if (editingProduct) {
-      onUpdate(editingProduct.id, productData);
-    } else {
-      onAdd(productData);
+    try {
+      if (editingProduct) {
+        await onUpdate(editingProduct.id, productData);
+      } else {
+        await onAdd(productData);
+      }
+      setIsModalOpen(false);
+      setEditingProduct(null);
+    } catch {
+      // Keep the modal open so the user can correct the form or retry.
     }
-    setIsModalOpen(false);
-    setEditingProduct(null);
   };
 
   return (
@@ -161,7 +165,7 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
                       <p className="text-[10px] text-slate-400 font-bold italic">Costo: {formatARS(product.cost)}</p>
                     </td>
                     <td className="px-8 py-6 text-right">
-                      <div className="flex justify-end gap-3 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <div className="flex justify-end gap-3 opacity-100 transition-opacity sm:opacity-0 sm:group-hover:opacity-100 focus-within:opacity-100">
                         <button
                           type="button"
                           title="Ajustar stock con motivo"

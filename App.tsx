@@ -93,6 +93,7 @@ const App: React.FC = () => {
       toast.success('Producto agregado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el producto');
+      throw error;
     }
   };
 
@@ -105,6 +106,7 @@ const App: React.FC = () => {
       toast.success('Producto actualizado');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo guardar el producto');
+      throw error;
     }
   };
 
