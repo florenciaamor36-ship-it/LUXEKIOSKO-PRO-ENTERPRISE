@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { LayoutDashboard, Package, ShoppingCart, History, Truck, Wallet, CreditCard } from 'lucide-react';
 import { Product, Category, AppView } from './types';
@@ -19,11 +18,67 @@ export const INITIAL_PRODUCTS: Product[] = [
 ];
 
 export const NAVIGATION_ITEMS = [
-  { id: AppView.DASHBOARD, label: 'Panel', icon: <LayoutDashboard size={20} /> },
-  { id: AppView.POS, label: 'Venta (POS)', icon: <ShoppingCart size={20} /> },
-  { id: AppView.INVENTORY, label: 'Inventario', icon: <Package size={20} /> },
-  { id: AppView.SALES, label: 'Historial', icon: <History size={20} /> },
-  { id: AppView.PURCHASES, label: 'Compras', icon: <Truck size={20} /> },
-  { id: AppView.CASH, label: 'Caja y arqueos', icon: <Wallet size={20} /> },
-  { id: AppView.SUPPLIER_ACCOUNTS, label: 'Deudas a proveedores', icon: <CreditCard size={20} /> }
+  {
+    id: AppView.DASHBOARD,
+    label: 'Panel',
+    icon: (
+      <span className="pixar-icon-orb orb-amber w-9 h-9">
+        <LayoutDashboard size={18} strokeWidth={2.5} />
+      </span>
+    ),
+  },
+  {
+    id: AppView.POS,
+    label: 'Venta (POS)',
+    icon: (
+      <span className="pixar-icon-orb orb-emerald w-9 h-9">
+        <ShoppingCart size={18} strokeWidth={2.5} />
+      </span>
+    ),
+  },
+  {
+    id: AppView.INVENTORY,
+    label: 'Inventario',
+    icon: (
+      <span className="pixar-icon-orb orb-cyan w-9 h-9">
+        <Package size={18} strokeWidth={2.5} />
+      </span>
+    ),
+  },
+  {
+    id: AppView.SALES,
+    label: 'Historial',
+    icon: (
+      <span className="pixar-icon-orb orb-pink w-9 h-9">
+        <History size={18} strokeWidth={2.5} />
+      </span>
+    ),
+  },
+  {
+    id: AppView.PURCHASES,
+    label: 'Compras',
+    icon: (
+      <span className="pixar-icon-orb orb-violet w-9 h-9">
+        <Truck size={18} strokeWidth={2.5} />
+      </span>
+    ),
+  },
+  {
+    id: AppView.CASH,
+    label: 'Caja y arqueos',
+    icon: (
+      <span className="pixar-icon-orb orb-indigo w-9 h-9">
+        <Wallet size={18} strokeWidth={2.5} />
+      </span>
+    ),
+  },
+  {
+    id: AppView.SUPPLIER_ACCOUNTS,
+    label: 'Deudas a proveedores',
+    icon: (
+      <span className="pixar-icon-orb orb-rose w-9 h-9">
+        <CreditCard size={18} strokeWidth={2.5} />
+      </span>
+    ),
+  },
 ];

@@ -237,7 +237,7 @@ const POS: React.FC<POSProps> = ({
               <p className="truncate text-[9px] font-black uppercase text-slate-400">Efectivo en caja</p>
               <p className="truncate font-black text-white">{formatARS(activeRegister?.balance)}</p>
             </div>
-            <div className="min-w-0 flex-1 rounded-xl bg-indigo-600 px-3 py-2 sm:flex-none">
+            <div className="min-w-0 flex-1 rounded-xl px-3 py-2 sm:flex-none shadow-md" style={{ background: "linear-gradient(180deg, #818cf8 0%, #4338ca 100%)" }}>
               <p className="truncate text-[9px] font-black uppercase text-indigo-100">Total de la compra</p>
               <p className="truncate font-black text-white">{formatARS(total)}</p>
             </div>

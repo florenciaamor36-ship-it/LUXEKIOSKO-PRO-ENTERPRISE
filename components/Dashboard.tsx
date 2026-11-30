@@ -34,7 +34,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
   return (
     <div className="space-y-8 pb-10">
       <header>
-        <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Panel de Control</h1>
+        <div className="relative inline-block"><span className="pixar-sparkle" style={{ top: "-8px", right: "-18px" }} /><h1 className="text-3xl md:text-4xl font-extrabold text-indigo-950 tracking-tight">Panel de Control</h1></div>
         <p className="text-slate-500 font-medium">Resumen de ventas netas, stock y cajas en este dispositivo</p>
       </header>
 
@@ -42,7 +42,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         <StatCard 
           title="Ventas netas del día" 
           value={formatARS(totalRevenue)}
-          icon={<Wallet size={20} className="text-emerald-600" />} 
+          icon={<span className="pixar-icon-orb orb-emerald w-11 h-11"><Wallet size={20} /></span>} 
           bgColor="bg-emerald-50" 
         />
         <StatCard 
@@ -50,20 +50,20 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
           value={lowStockProducts.length.toString()} 
           trend="Acción requerida"
           isPositive={lowStockProducts.length === 0}
-          icon={<AlertCircle size={20} className="text-rose-600" />} 
+          icon={<span className="pixar-icon-orb orb-rose w-11 h-11"><AlertCircle size={20} /></span>} 
           bgColor="bg-rose-50" 
           alert={lowStockProducts.length > 0}
         />
         <StatCard 
           title="Cajas configuradas" 
           value={registers.length.toString()} 
-          icon={<Monitor size={20} className="text-indigo-600" />} 
+          icon={<span className="pixar-icon-orb orb-indigo w-11 h-11"><Monitor size={20} /></span>} 
           bgColor="bg-indigo-50" 
         />
         <StatCard 
           title="Productos cargados" 
           value={products.length.toString()} 
-          icon={<Package size={20} className="text-amber-600" />} 
+          icon={<span className="pixar-icon-orb orb-amber w-11 h-11"><Package size={20} /></span>} 
           bgColor="bg-amber-50" 
         />
       </div>
@@ -158,7 +158,7 @@ interface StatCardProps {
 const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive = true, icon, bgColor, alert }) => (
   <div className={`interactive-card p-6 rounded-[2rem] bg-white border ${alert ? 'border-rose-200' : 'border-slate-200/60'} shadow-sm relative group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300`}>
     <div className="flex justify-between items-start mb-6">
-      <div className={`p-3.5 rounded-2xl ${bgColor}`}>
+      <div className={`p-3.5 rounded-2xl ${bgColor} border-2 border-white shadow-md`} style={{ boxShadow: "0 6px 12px rgba(30,27,75,0.12), inset 0 3px 5px rgba(255,255,255,0.9)" }}>
         {icon}
       </div>
       {trend && (

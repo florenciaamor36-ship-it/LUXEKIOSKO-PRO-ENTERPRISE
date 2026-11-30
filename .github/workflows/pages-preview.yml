@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - zapia/pos-stage0-buildable
+      - zapia/pixar-3d-v2-test
   workflow_dispatch:
 permissions:
   contents: read
@@ -41,3 +42,4 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
+

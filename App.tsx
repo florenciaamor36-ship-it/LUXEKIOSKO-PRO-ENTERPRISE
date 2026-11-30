@@ -308,7 +308,7 @@ const App: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-slate-50">
+    <div className="flex min-h-screen pixar-stage-bg">
       <Sidebar currentView={view} onViewChange={setView} items={NAVIGATION_ITEMS} />
       <main className="flex-1 p-4 md:p-8 overflow-y-auto max-h-screen">
         <div key={view} className="max-w-[1600px] mx-auto page-enter">{renderView()}</div>
