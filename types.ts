@@ -18,12 +18,20 @@ export interface SaleItem {
   total: number;
 }
 
+export type SalePaymentMethod = 'cash' | 'card' | 'transfer';
+
+export interface SalePayment {
+  method: SalePaymentMethod;
+  amount: number;
+}
+
 export interface Sale {
   id: string;
   timestamp: Date;
   items: SaleItem[];
   total: number;
-  paymentMethod: 'cash' | 'card' | 'transfer';
+  paymentMethod: SalePaymentMethod | 'mixed';
+  paymentBreakdown?: SalePayment[];
   registerId: string;
   cashSessionId?: string;
   amountReceived?: number;
@@ -49,6 +57,8 @@ export interface SaleReturn {
   paymentMethod: Sale['paymentMethod'];
   items: SaleReturnItem[];
   total: number;
+  cashRefundAmount?: number;
+  externalRefundAmount?: number;
   externalRefundPending: boolean;
 }
 
@@ -97,6 +107,7 @@ export interface SaleVoid {
   reason: string;
   paymentMethod: Sale['paymentMethod'];
   cashReversed: number;
+  externalReversalPending?: boolean;
 }
 
 export interface StockMovement {

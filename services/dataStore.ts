@@ -1,6 +1,7 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import { INITIAL_PRODUCTS } from '../constants';
-import type { CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleReturnItem, SaleVoid, StockMovement, Supplier, SupplierPayment } from '../types';
+import type { CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SalePayment, SaleReturn, SaleReturnItem, SaleVoid, StockMovement, Supplier, SupplierPayment } from '../types';
+import { getCashPaymentAmount, getSalePaymentBreakdown, roundMoney } from '../utils/payments';
 
 interface MetaRecord {
   key: string;
@@ -133,7 +134,8 @@ async function initializeDatabase(db: IDBPDatabase<KioskDB>) {
     ]);
     const cashTotals = new Map<string, number>();
     for (const sale of allSales) {
-      if (sale.paymentMethod === 'cash') cashTotals.set(sale.registerId, (cashTotals.get(sale.registerId) || 0) + sale.total);
+      const cashPaid = getCashPaymentAmount(sale);
+      if (cashPaid > 0) cashTotals.set(sale.registerId, (cashTotals.get(sale.registerId) || 0) + cashPaid);
     }
     for (const register of allRegisters) {
       await reconcileTx.objectStore('registers').put({ ...register, balance: cashTotals.get(register.id) || 0 });
@@ -512,11 +514,12 @@ export async function closeCashSession(registerId: string, countedAmount: number
 export async function commitSale(
   registerId: string,
   requestedItems: SaleItem[],
-  paymentMethod: Sale['paymentMethod'],
+  paymentInput: Sale['paymentMethod'] | SalePayment[],
   amountReceived?: number,
 ): Promise<Sale> {
   if (!requestedItems.length) throw new Error('El carrito está vacío.');
-  if (!['cash', 'card', 'transfer'].includes(paymentMethod)) throw new Error('El medio de pago no es válido.');
+  if (typeof paymentInput === 'string' && !['cash', 'card', 'transfer'].includes(paymentInput)) throw new Error('El medio de pago no es válido.');
+  if (Array.isArray(paymentInput) && paymentInput.length === 0) throw new Error('Indicá al menos un medio de pago.');
   const quantities = new Map<string, number>();
   for (const item of requestedItems) {
     if (!item.productId || !Number.isInteger(item.quantity) || item.quantity <= 0) {
@@ -559,21 +562,39 @@ export async function commitSale(
 
     const total = saleItems.reduce((sum, item) => sum + item.total, 0);
     if (!Number.isFinite(total) || total < 0) throw new Error('El total de la venta no es válido.');
-    const received = paymentMethod === 'cash' ? (amountReceived ?? total) : undefined;
-      if (paymentMethod === 'cash' && (received === undefined || !Number.isFinite(received) || received < total)) {
-      throw new Error('El efectivo recibido no alcanza para cubrir el total. No se registró la venta.');
+    const requestedPayments: SalePayment[] = typeof paymentInput === 'string'
+      ? [{ method: paymentInput, amount: total }]
+      : paymentInput;
+    const paymentsByMethod = new Map<SalePayment['method'], number>();
+    for (const payment of requestedPayments) {
+      if (!payment || !['cash', 'card', 'transfer'].includes(payment.method) || !Number.isFinite(payment.amount) || payment.amount < 0) {
+        throw new Error('Hay un importe o medio de pago inválido.');
+      }
+      if (payment.amount > 0) paymentsByMethod.set(payment.method, roundMoney((paymentsByMethod.get(payment.method) || 0) + payment.amount));
     }
-    const openSession = paymentMethod === 'cash'
+    const paymentBreakdown = [...paymentsByMethod].map(([method, amount]) => ({ method, amount }));
+    const allocatedTotal = roundMoney(paymentBreakdown.reduce((sum, payment) => sum + payment.amount, 0));
+    if (!paymentBreakdown.length || Math.abs(allocatedTotal - total) > 0.009) {
+      throw new Error('La suma de los medios de pago debe coincidir con el total de la venta. No se registró.');
+    }
+    const paymentMethod: Sale['paymentMethod'] = paymentBreakdown.length === 1 ? paymentBreakdown[0].method : 'mixed';
+    const cashAmount = roundMoney(paymentBreakdown.filter(payment => payment.method === 'cash').reduce((sum, payment) => sum + payment.amount, 0));
+    const received = cashAmount > 0 ? (amountReceived ?? cashAmount) : undefined;
+    if (cashAmount > 0 && (received === undefined || !Number.isFinite(received) || received < cashAmount)) {
+      throw new Error('El efectivo recibido no alcanza para cubrir la parte en efectivo. No se registró la venta.');
+    }
+    const openSession = cashAmount > 0
       ? (await tx.objectStore('cashSessions').getAll()).find(session => session.registerId === registerId && session.status === 'open')
       : undefined;
-    if (paymentMethod === 'cash' && !openSession) throw new Error('Abrí el turno de caja antes de cobrar en efectivo.');
-    const change = paymentMethod === 'cash' ? (received as number) - total : undefined;
+    if (cashAmount > 0 && !openSession) throw new Error('Abrí el turno de caja antes de cobrar en efectivo.');
+    const change = cashAmount > 0 ? (received as number) - cashAmount : undefined;
     const sale: Sale = {
       id: newSaleId(),
       timestamp: new Date(),
       items: saleItems,
       total,
       paymentMethod,
+      paymentBreakdown,
       registerId,
       ...(openSession ? { cashSessionId: openSession.id } : {}),
       ...(received !== undefined ? { amountReceived: received, change } : {}),
@@ -590,7 +611,7 @@ export async function commitSale(
         registerId,
         cashSessionId: openSession.id,
         type: 'sale',
-        amount: total,
+        amount: cashAmount,
         reason: `Venta ${sale.id}`,
         timestamp: sale.timestamp,
       });
@@ -610,7 +631,7 @@ export async function commitSale(
     await registersStore.put({
       ...register,
       cart: [],
-      balance: register.balance + (paymentMethod === 'cash' ? total : 0),
+      balance: register.balance + cashAmount,
     });
     await tx.done;
     return sale;
@@ -667,11 +688,20 @@ export async function refundSale(saleId: string, requestedItems: Array<{ product
     if (!Number.isFinite(total) || total <= 0) throw new Error('El importe de la devolución no es válido.');
     const register = await tx.objectStore('registers').get(sale.registerId);
     if (!register) throw new Error('No se encontró la caja asociada.');
-    const openSession = sale.paymentMethod === 'cash'
+    const cashOriginal = getCashPaymentAmount(sale);
+    const priorReturnedTotal = roundMoney(priorReturns.reduce((sum, record) => sum + record.total, 0));
+    const priorCashRefunded = roundMoney(priorReturns.reduce((sum, record) => sum + (record.cashRefundAmount ?? (record.paymentMethod === 'cash' ? record.total : 0)), 0));
+    const cumulativeReturned = roundMoney(priorReturnedTotal + total);
+    const cumulativeCashTarget = cumulativeReturned >= sale.total - 0.009
+      ? cashOriginal
+      : roundMoney(cumulativeReturned * cashOriginal / sale.total);
+    const cashRefundAmount = roundMoney(Math.max(0, cumulativeCashTarget - priorCashRefunded));
+    const externalRefundAmount = roundMoney(total - cashRefundAmount);
+    const openSession = cashRefundAmount > 0
       ? (await tx.objectStore('cashSessions').getAll()).find(session => session.registerId === sale.registerId && session.status === 'open')
       : undefined;
-    if (sale.paymentMethod === 'cash' && !openSession) throw new Error('Abrí un turno de caja para devolver efectivo.');
-    if (sale.paymentMethod === 'cash' && register.balance < total) throw new Error('El efectivo esperado en caja no alcanza para esta devolución.');
+    if (cashRefundAmount > 0 && !openSession) throw new Error('Abrí un turno de caja para devolver la parte en efectivo.');
+    if (cashRefundAmount > 0 && register.balance < cashRefundAmount) throw new Error('El efectivo esperado en caja no alcanza para esta devolución.');
 
     const timestamp = new Date();
     const record: SaleReturn = {
@@ -684,7 +714,9 @@ export async function refundSale(saleId: string, requestedItems: Array<{ product
       paymentMethod: sale.paymentMethod,
       items: returnItems,
       total,
-      externalRefundPending: sale.paymentMethod !== 'cash',
+      cashRefundAmount,
+      externalRefundAmount,
+      externalRefundPending: externalRefundAmount > 0,
     };
     for (const item of returnItems) {
       if (!item.restock) continue;
@@ -703,17 +735,17 @@ export async function refundSale(saleId: string, requestedItems: Array<{ product
       });
     }
     await tx.objectStore('saleReturns').add(record);
-    if (sale.paymentMethod === 'cash' && openSession) {
+    if (cashRefundAmount > 0 && openSession) {
       await tx.objectStore('cashOperations').add({
         id: `REF-${record.id}`,
         registerId: sale.registerId,
         cashSessionId: openSession.id,
         type: 'refund',
-        amount: total,
+        amount: cashRefundAmount,
         reason: `Devolución parcial ${record.id} de ${sale.id}: ${reason}`,
         timestamp,
       });
-      await tx.objectStore('registers').put({ ...register, balance: register.balance - total });
+      await tx.objectStore('registers').put({ ...register, balance: register.balance - cashRefundAmount });
     }
     await tx.done;
     return record;
@@ -740,14 +772,15 @@ export async function voidSale(saleId: string, reasonInput: string): Promise<Sal
     }
     const register = await tx.objectStore('registers').get(sale.registerId);
     if (!register) throw new Error('No se encontró la caja asociada. No se anuló la venta.');
-    const openSession = sale.paymentMethod === 'cash'
+    const cashOriginal = getCashPaymentAmount(sale);
+    const openSession = cashOriginal > 0
       ? (await tx.objectStore('cashSessions').getAll()).find(session => session.registerId === sale.registerId && session.status === 'open')
       : undefined;
-    if (sale.paymentMethod === 'cash' && !openSession) {
-      throw new Error('Abrí un turno de caja para registrar la devolución del efectivo.');
+    if (cashOriginal > 0 && !openSession) {
+      throw new Error('Abrí un turno de caja para registrar la devolución de la parte en efectivo.');
     }
-    if (sale.paymentMethod === 'cash' && register.balance < sale.total) {
-      throw new Error('El efectivo esperado en caja no alcanza para revertir este cobro. Revisá el arqueo antes de anular.');
+    if (cashOriginal > 0 && register.balance < cashOriginal) {
+      throw new Error('El efectivo esperado en caja no alcanza para revertir la parte en efectivo. Revisá el arqueo antes de anular.');
     }
 
     const timestamp = new Date();
@@ -774,7 +807,8 @@ export async function voidSale(saleId: string, reasonInput: string): Promise<Sal
       timestamp,
       reason,
       paymentMethod: sale.paymentMethod,
-      cashReversed: sale.paymentMethod === 'cash' ? sale.total : 0,
+      cashReversed: cashOriginal,
+      externalReversalPending: roundMoney(sale.total - cashOriginal) > 0,
     };
     await tx.objectStore('voids').add(record);
     if (openSession && record.cashReversed > 0) {
@@ -805,7 +839,7 @@ export async function createBackup(): Promise<KioskBackup> {
   const data = await loadKioskData();
   return {
     format: 'luxekiosko-backup',
-    version: 6,
+    version: 7,
     createdAt: new Date().toISOString(),
     ...data,
   };
@@ -816,7 +850,7 @@ function isFiniteNumber(value: unknown): value is number {
 }
 
 function validateBackup(value: any): asserts value is KioskBackup {
-  if (!value || value.format !== 'luxekiosko-backup' || ![1, 2, 3, 4, 5, 6].includes(value.version) ||
+  if (!value || value.format !== 'luxekiosko-backup' || ![1, 2, 3, 4, 5, 6, 7].includes(value.version) ||
       !Array.isArray(value.products) || !Array.isArray(value.sales) || !Array.isArray(value.registers)) {
     throw new Error('El archivo no es una copia válida de LuxeKiosko.');
   }
@@ -835,8 +869,13 @@ function validateBackup(value: any): asserts value is KioskBackup {
   for (const sale of value.sales) {
     const timestamp = new Date(sale.timestamp).getTime();
     if (!Number.isFinite(timestamp) || !Array.isArray(sale.items) || !isFiniteNumber(sale.total) ||
-        !['cash', 'card', 'transfer'].includes(sale.paymentMethod) || typeof sale.registerId !== 'string' ||
-        (sale.amountReceived !== undefined && (!isFiniteNumber(sale.amountReceived) || sale.amountReceived < sale.total)) ||
+        !['cash', 'card', 'transfer', 'mixed'].includes(sale.paymentMethod) || typeof sale.registerId !== 'string' ||
+        (sale.paymentMethod === 'mixed' && !Array.isArray(sale.paymentBreakdown)) ||
+        (sale.paymentBreakdown !== undefined && (!Array.isArray(sale.paymentBreakdown) || sale.paymentBreakdown.length === 0 ||
+          sale.paymentBreakdown.some((payment: any) => !payment || !['cash', 'card', 'transfer'].includes(payment.method) || !isFiniteNumber(payment.amount) || payment.amount < 0) ||
+          new Set(sale.paymentBreakdown.map((payment: any) => payment.method)).size !== sale.paymentBreakdown.length ||
+          Math.abs(roundMoney(sale.paymentBreakdown.reduce((sum: number, payment: any) => sum + payment.amount, 0)) - sale.total) > 0.009)) ||
+        (sale.amountReceived !== undefined && (!isFiniteNumber(sale.amountReceived) || sale.amountReceived < getCashPaymentAmount(sale))) ||
         (sale.change !== undefined && (!isFiniteNumber(sale.change) || sale.change < 0)) ||
         sale.items.some((item: any) => !item || typeof item.productId !== 'string' ||
           !Number.isInteger(item.quantity) || item.quantity <= 0 || !isFiniteNumber(item.price) ||
@@ -863,7 +902,9 @@ function validateBackup(value: any): asserts value is KioskBackup {
   }
   if (value.voids.some((record: any) => !record || typeof record.saleId !== 'string' ||
       typeof record.reason !== 'string' || record.reason.trim().length < 5 ||
-      !Number.isFinite(new Date(record.timestamp).getTime()) || !isFiniteNumber(record.cashReversed))) {
+      !Number.isFinite(new Date(record.timestamp).getTime()) || !isFiniteNumber(record.cashReversed) ||
+      !['cash', 'card', 'transfer', 'mixed'].includes(record.paymentMethod) ||
+      (record.externalReversalPending !== undefined && typeof record.externalReversalPending !== 'boolean'))) {
     throw new Error('La copia contiene una anulación con datos inválidos.');
   }
   if (value.movements.some((record: any) => !record || typeof record.id !== 'string' ||
@@ -921,7 +962,9 @@ function validateBackup(value: any): asserts value is KioskBackup {
   }
   if (value.saleReturns.some((record: any) => typeof record.saleId !== 'string' || typeof record.registerId !== 'string' ||
       typeof record.reason !== 'string' || record.reason.trim().length < 5 || !Number.isFinite(new Date(record.timestamp).getTime()) ||
-      !['cash', 'card', 'transfer'].includes(record.paymentMethod) || !isFiniteNumber(record.total) || record.total <= 0 ||
+      !['cash', 'card', 'transfer', 'mixed'].includes(record.paymentMethod) || !isFiniteNumber(record.total) || record.total <= 0 ||
+      (record.cashRefundAmount !== undefined && (!isFiniteNumber(record.cashRefundAmount) || record.cashRefundAmount < 0)) ||
+      (record.externalRefundAmount !== undefined && (!isFiniteNumber(record.externalRefundAmount) || record.externalRefundAmount < 0)) ||
       typeof record.externalRefundPending !== 'boolean' || !Array.isArray(record.items) ||
       record.items.some((item: any) => typeof item.productId !== 'string' || typeof item.productName !== 'string' ||
         !Number.isInteger(item.quantity) || item.quantity <= 0 || !isFiniteNumber(item.unitPrice) || item.unitPrice < 0 ||

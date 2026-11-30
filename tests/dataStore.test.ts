@@ -166,4 +166,64 @@ describe('IndexedDB del POS', () => {
     expect(restored.cashSessions[0].difference).toBe(-2);
     expect(restored.supplierPayments).toHaveLength(3);
   });
+
+  it('registra cobros divididos y distribuye las devoluciones entre efectivo y medios externos', async () => {
+    const store = await import('../services/dataStore');
+    await store.loadKioskData();
+    await store.openCashSession('r1', 50);
+
+    const sale = await store.commitSale('r1', [{
+      productId: 'p2', name: secondProduct.name, quantity: 2, price: 1, total: 2,
+    }], [
+      { method: 'cash', amount: 100 },
+      { method: 'card', amount: 200 },
+      { method: 'transfer', amount: 100 },
+    ], 120);
+    expect(sale.total).toBe(400);
+    expect(sale.paymentMethod).toBe('mixed');
+    expect(sale.paymentBreakdown).toEqual([
+      { method: 'cash', amount: 100 },
+      { method: 'card', amount: 200 },
+      { method: 'transfer', amount: 100 },
+    ]);
+    expect(sale.amountReceived).toBe(120);
+    expect(sale.change).toBe(20);
+    let data = await store.loadKioskData();
+    expect(data.registers[0].balance).toBe(150);
+
+    const partial = await store.refundSale(sale.id, [{ productId: 'p2', quantity: 1, restock: true }], 'Devolución parcial mixta');
+    expect(partial.total).toBe(200);
+    expect(partial.cashRefundAmount).toBe(50);
+    expect(partial.externalRefundAmount).toBe(150);
+    expect(partial.externalRefundPending).toBe(true);
+    data = await store.loadKioskData();
+    expect(data.registers[0].balance).toBe(100);
+    expect(data.cashOperations.find(operation => operation.reason.includes(partial.id))?.amount).toBe(50);
+
+    await expect(store.commitSale('r1', [{
+      productId: 'p1', name: product.name, quantity: 1, price: 1, total: 1,
+    }], [{ method: 'cash', amount: 30 }, { method: 'card', amount: 60 }], 30))
+      .rejects.toThrow('coincidir con el total');
+    await expect(store.commitSale('r1', [{
+      productId: 'p1', name: product.name, quantity: 1, price: 1, total: 1,
+    }], [{ method: 'cash', amount: 40 }, { method: 'card', amount: 60 }], 20))
+      .rejects.toThrow('no alcanza');
+
+    const voidable = await store.commitSale('r1', [{
+      productId: 'p1', name: product.name, quantity: 1, price: 1, total: 1,
+    }], [{ method: 'cash', amount: 60 }, { method: 'transfer', amount: 40 }], 60);
+    const voidRecord = await store.voidSale(voidable.id, 'Anulación de cobro mixto');
+    expect(voidRecord.cashReversed).toBe(60);
+    expect(voidRecord.externalReversalPending).toBe(true);
+    data = await store.loadKioskData();
+    expect(data.registers[0].balance).toBe(100);
+
+    const backup = await store.createBackup();
+    expect(backup.version).toBe(7);
+    await store.restoreBackup(backup);
+    data = await store.loadKioskData();
+    const restoredMixed = data.sales.find(item => item.id === sale.id)!;
+    expect(restoredMixed.paymentBreakdown).toHaveLength(3);
+    expect(data.saleReturns[0].externalRefundAmount).toBe(150);
+  });
 });

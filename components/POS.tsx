@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo, useRef } from 'react';
-import { Product, SaleItem, Sale, RegisterSession } from '../types';
+import { Product, SaleItem, Sale, SalePayment, RegisterSession } from '../types';
+import { getPaymentMethodLabel, getSalePaymentBreakdown, roundMoney } from '../utils/payments';
 import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Landmark, ShoppingBag, Zap, Monitor, ArrowLeft, Printer, CheckCircle2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { formatARS } from '../utils/format';
@@ -11,7 +12,7 @@ interface POSProps {
   activeRegisterId: string | null;
   onSelectRegister: (id: string | null) => void;
   onUpdateCart: (cart: SaleItem[]) => void;
-  onCompleteSale: (items: SaleItem[], paymentMethod: Sale['paymentMethod'], amountReceived?: number) => Promise<Sale>;
+  onCompleteSale: (items: SaleItem[], paymentBreakdown: SalePayment[], amountReceived?: number) => Promise<Sale>;
 }
 
 const POS: React.FC<POSProps> = ({ 
@@ -25,6 +26,8 @@ const POS: React.FC<POSProps> = ({
   const [searchTerm, setSearchTerm] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<Sale['paymentMethod']>('cash');
   const [cashReceived, setCashReceived] = useState('');
+  const [splitCash, setSplitCash] = useState('0');
+  const [splitTransfer, setSplitTransfer] = useState('0');
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [processingSale, setProcessingSale] = useState(false);
   const ticketRef = useRef<HTMLDivElement>(null);
@@ -106,20 +109,43 @@ const POS: React.FC<POSProps> = ({
 
   const total = useMemo(() => cart.reduce((acc, item) => acc + item.total, 0), [cart]);
   const cashReceivedAmount = Number(cashReceived);
-  const cashIsEnough = paymentMethod !== 'cash' || (Number.isFinite(cashReceivedAmount) && cashReceivedAmount >= total);
+  const splitCashAmount = Number(splitCash);
+  const splitTransferAmount = Number(splitTransfer);
+  const splitCardAmount = roundMoney(total - splitCashAmount - splitTransferAmount);
+  const cashPaymentAmount = paymentMethod === 'mixed' ? splitCashAmount : paymentMethod === 'cash' ? total : 0;
+  const splitIsBalanced = paymentMethod !== 'mixed' || (
+    Number.isFinite(splitCashAmount) && splitCashAmount >= 0 &&
+    Number.isFinite(splitTransferAmount) && splitTransferAmount >= 0 &&
+    splitCardAmount >= 0 && Math.abs(roundMoney(splitCashAmount + splitTransferAmount + splitCardAmount) - total) < 0.009
+  );
+  const cashIsEnough = cashPaymentAmount === 0 || (Number.isFinite(cashReceivedAmount) && cashReceivedAmount >= cashPaymentAmount);
+
+  const getSelectedPayments = (): SalePayment[] => paymentMethod === 'mixed'
+    ? [
+        { method: 'cash', amount: roundMoney(splitCashAmount) },
+        { method: 'card', amount: splitCardAmount },
+        { method: 'transfer', amount: roundMoney(splitTransferAmount) },
+      ].filter(payment => payment.amount > 0)
+    : [{ method: paymentMethod, amount: total }];
 
   const handleFinishSale = async () => {
     if (cart.length === 0 || processingSale) return;
+    if (!splitIsBalanced) {
+      toast.error('Los medios de pago deben sumar exactamente el total.');
+      return;
+    }
     if (!cashIsEnough) {
-      toast.error('El efectivo recibido debe cubrir el total.');
+      toast.error('El efectivo recibido debe cubrir la parte pagada en efectivo.');
       return;
     }
     setProcessingSale(true);
     try {
-      const sale = await onCompleteSale(cart, paymentMethod, paymentMethod === 'cash' ? cashReceivedAmount : undefined);
+      const sale = await onCompleteSale(cart, getSelectedPayments(), cashPaymentAmount > 0 ? cashReceivedAmount : undefined);
       setCompletedSale(sale);
       setSearchTerm('');
       setCashReceived('');
+      setSplitCash('0');
+      setSplitTransfer('0');
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'No se pudo registrar la venta. No se modificaron los datos.');
     } finally {
@@ -275,18 +301,19 @@ const POS: React.FC<POSProps> = ({
             </div>
 
             <div className="p-8 border-t border-slate-100 bg-white space-y-6">
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-4 gap-2">
                 {[
                   { id: 'cash', label: 'Efectivo', icon: <Banknote size={18} /> },
                   { id: 'card', label: 'Tarjeta', icon: <CreditCard size={18} /> },
                   { id: 'transfer', label: 'Transf.', icon: <Landmark size={18} /> },
+                  { id: 'mixed', label: 'Dividido', icon: <ShoppingBag size={18} /> },
                 ].map(method => (
                   <button
                     key={method.id}
                     onClick={() => setPaymentMethod(method.id as Sale['paymentMethod'])}
-                    className={`flex flex-col items-center gap-2 p-3 rounded-2xl text-[10px] font-black uppercase tracking-widest border transition-all ${
-                      paymentMethod === method.id 
-                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xl shadow-indigo-200' 
+                    className={`flex flex-col items-center gap-2 p-2 rounded-2xl text-[9px] font-black uppercase tracking-widest border transition-all ${
+                      paymentMethod === method.id
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xl shadow-indigo-200'
                         : 'bg-white border-slate-200 text-slate-400 hover:border-slate-300'
                     }`}
                   >
@@ -296,23 +323,38 @@ const POS: React.FC<POSProps> = ({
                 ))}
               </div>
 
-              {paymentMethod === 'cash' && (
+              {paymentMethod === 'mixed' && (
+                <div className="rounded-2xl bg-indigo-50 border border-indigo-100 p-4 space-y-3">
+                  <p className="text-xs font-black uppercase tracking-wide text-indigo-900">Repartí el total entre medios</p>
+                  <label className="block text-xs font-bold text-slate-700">Efectivo aplicado
+                    <input aria-label="Importe pagado en efectivo" type="number" min="0" step="0.01" inputMode="decimal" value={splitCash} onChange={event => setSplitCash(event.target.value)} className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" />
+                  </label>
+                  <label className="block text-xs font-bold text-slate-700">Transferencia aplicada
+                    <input aria-label="Importe pagado por transferencia" type="number" min="0" step="0.01" inputMode="decimal" value={splitTransfer} onChange={event => setSplitTransfer(event.target.value)} className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" />
+                  </label>
+                  <div className="flex justify-between rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-700"><span>Tarjeta (resto)</span><span>{formatARS(Math.max(0, splitCardAmount))}</span></div>
+                  {!splitIsBalanced && <p role="alert" className="text-xs font-bold text-rose-700">Los importes en efectivo y transferencia no pueden superar el total.</p>}
+                  <p className="text-[10px] leading-relaxed text-slate-600">El POS registra los importes; no verifica pagos con tarjeta ni transferencias.</p>
+                </div>
+              )}
+
+              {cashPaymentAmount > 0 && (
                 <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-2">
-                  <label htmlFor="cash-received" className="block text-xs font-black uppercase tracking-wide text-emerald-900">Efectivo recibido</label>
+                  <label htmlFor="cash-received" className="block text-xs font-black uppercase tracking-wide text-emerald-900">Efectivo recibido · aplicado {formatARS(cashPaymentAmount)}</label>
                   <input
                     id="cash-received"
                     type="number"
-                    min={total}
+                    min={cashPaymentAmount}
                     step="0.01"
                     inputMode="decimal"
                     value={cashReceived}
                     onChange={event => setCashReceived(event.target.value)}
-                    placeholder={`Mínimo ${total.toFixed(2)}`}
+                    placeholder={`Mínimo ${cashPaymentAmount.toFixed(2)}`}
                     className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-lg font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-400"
                   />
                   <div className="flex justify-between text-sm font-bold text-emerald-900">
                     <span>Vuelto</span>
-                    <span>{formatARS(Math.max(0, cashReceivedAmount - total))}</span>
+                    <span>{formatARS(Math.max(0, cashReceivedAmount - cashPaymentAmount))}</span>
                   </div>
                 </div>
               )}
@@ -324,7 +366,7 @@ const POS: React.FC<POSProps> = ({
 
               <button
                 onClick={handleFinishSale}
-                disabled={cart.length === 0 || processingSale || !cashIsEnough}
+                disabled={cart.length === 0 || processingSale || !cashIsEnough || !splitIsBalanced}
                 className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-300 text-white py-5 rounded-[1.5rem] font-black text-lg shadow-2xl transition-all flex items-center justify-center gap-3 active:scale-95 group"
               >
                 {processingSale ? 'REGISTRANDO VENTA…' : 'PAGAR Y GENERAR TICKET'}
@@ -382,8 +424,11 @@ const POS: React.FC<POSProps> = ({
                   <span className="text-lg">{formatARS(completedSale.total)}</span>
                 </div>
                 <div className="flex justify-between text-[10px]">
-                  <span className="uppercase">Pago: {completedSale.paymentMethod === 'cash' ? 'Efectivo' : completedSale.paymentMethod === 'card' ? 'Tarjeta' : 'Transferencia'}</span>
+                  <span className="uppercase">Pago: {getPaymentMethodLabel(completedSale.paymentMethod)}</span>
                 </div>
+                {getSalePaymentBreakdown(completedSale).map(payment => (
+                  <div key={payment.method} className="flex justify-between text-[10px]"><span>{getPaymentMethodLabel(payment.method)}:</span><span>{formatARS(payment.amount)}</span></div>
+                ))}
                 {completedSale.amountReceived !== undefined && (
                   <>
                     <div className="flex justify-between text-[10px]"><span>Recibido:</span><span>{formatARS(completedSale.amountReceived)}</span></div>

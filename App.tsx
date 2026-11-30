@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SaleReturn, SaleVoid, StockMovement, Supplier, SupplierPayment } from './types';
+import { AppView, CashOperation, CashSession, Product, Purchase, PurchaseItem, RegisterSession, Sale, SaleItem, SalePayment, SaleReturn, SaleVoid, StockMovement, Supplier, SupplierPayment } from './types';
 import { NAVIGATION_ITEMS } from './constants';
 import Sidebar from './components/Sidebar';
 import Dashboard from './components/Dashboard';
@@ -141,10 +141,10 @@ const App: React.FC = () => {
   const processSale = async (
     registerId: string,
     items: SaleItem[],
-    paymentMethod: Sale['paymentMethod'],
+    paymentBreakdown: SalePayment[],
     amountReceived?: number,
   ): Promise<Sale> => {
-    const sale = await commitSale(registerId, items, paymentMethod, amountReceived);
+    const sale = await commitSale(registerId, items, paymentBreakdown, amountReceived);
     await refreshData();
     return sale;
   };
@@ -289,7 +289,7 @@ const App: React.FC = () => {
             activeRegisterId={activeRegisterId}
             onSelectRegister={setActiveRegisterId}
             onUpdateCart={(cart) => activeRegisterId && updateRegisterCart(activeRegisterId, cart)}
-            onCompleteSale={(items, method, amountReceived) => activeRegisterId ? processSale(activeRegisterId, items, method, amountReceived) : Promise.reject(new Error('Elegí una caja antes de cobrar.'))}
+            onCompleteSale={(items, payments, amountReceived) => activeRegisterId ? processSale(activeRegisterId, items, payments, amountReceived) : Promise.reject(new Error('Elegí una caja antes de cobrar.'))}
           />
         );
       case AppView.SALES:
