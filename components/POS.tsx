@@ -299,30 +299,42 @@ const POS: React.FC<POSProps> = ({
         </div>
 
         {/* Checkout Side Panel */}
-        <div className="order-1 flex min-h-[540px] w-full flex-col gap-4 lg:order-2 lg:h-full lg:min-h-0 lg:w-[420px] lg:gap-6">
-          <div className="flex-1 bg-white rounded-[2.5rem] border border-slate-200/60 flex flex-col overflow-hidden shadow-sm">
-            <div className="p-6 bg-slate-50 border-b border-slate-100 flex justify-between items-center">
-              <h3 className="font-bold text-slate-800">Resumen de Compra</h3>
-              <span className="bg-slate-200 text-slate-600 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">{cart.length} items</span>
+        <div className="order-1 flex min-h-[720px] w-full flex-col gap-4 lg:order-2 lg:h-full lg:min-h-0 lg:w-[420px] lg:gap-6">
+          <div className="flex min-h-[720px] flex-1 flex-col overflow-hidden rounded-[2rem] border border-slate-200/60 bg-white shadow-sm lg:min-h-0 lg:rounded-[2.5rem]">
+            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 p-4 md:p-6">
+              <div>
+                <h3 className="text-lg font-black text-slate-900 md:text-xl">Resumen de compra</h3>
+                <p className="mt-1 text-xs text-slate-500">Revisá los productos antes de cobrar</p>
+              </div>
+              <span className="rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-indigo-800">{cart.reduce((sum, item) => sum + item.quantity, 0)} artículos</span>
             </div>
 
-            <div className="min-h-[140px] flex-1 overflow-y-auto p-4 md:p-6 space-y-3 custom-scrollbar lg:min-h-0">
-              {cart.map(item => (
-                <div key={item.productId} className="flex gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold text-slate-900 truncate mb-2">{item.name}</p>
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1 bg-white rounded-xl border border-slate-200 p-1">
-                        <button onClick={() => updateQuantity(item.productId, -1)} className="p-1.5 hover:bg-slate-100 rounded-lg text-indigo-600"><Minus size={14} strokeWidth={3} /></button>
-                        <span className="text-xs font-black w-8 text-center">{item.quantity}</span>
-                        <button onClick={() => updateQuantity(item.productId, 1)} className="p-1.5 hover:bg-slate-100 rounded-lg text-indigo-600"><Plus size={14} strokeWidth={3} /></button>
+            <div className="min-h-[320px] flex-1 overflow-y-auto p-3 md:min-h-[360px] md:p-5 lg:min-h-0 custom-scrollbar">
+              {cart.length ? (
+                <div className="space-y-3">
+                  {cart.map(item => (
+                    <div key={item.productId} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:gap-4 md:p-5">
+                      <div className="min-w-0 flex-1">
+                        <p className="mb-2 break-words text-base font-extrabold leading-snug text-slate-900 md:text-lg">{item.name}</p>
+                        <p className="mb-3 text-xs font-medium text-slate-500">{formatARS(item.price)} por unidad</p>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
+                            <button aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQuantity(item.productId, -1)} className="grid h-9 w-9 place-items-center rounded-lg text-indigo-700 hover:bg-white"><Minus size={18} strokeWidth={3} /></button>
+                            <span className="w-9 text-center text-base font-black text-slate-900">{item.quantity}</span>
+                            <button aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQuantity(item.productId, 1)} className="grid h-9 w-9 place-items-center rounded-lg text-indigo-700 hover:bg-white"><Plus size={18} strokeWidth={3} /></button>
+                          </div>
+                          <span className="text-lg font-black text-slate-900 md:text-xl">{formatARS(item.total)}</span>
+                        </div>
                       </div>
-                      <span className="font-black text-slate-900 tracking-tighter text-lg">{formatARS(item.total)}</span>
+                      <button aria-label={`Quitar ${item.name} de la compra`} onClick={() => removeFromCart(item.productId)} className="self-start rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={19} /></button>
                     </div>
-                  </div>
-                  <button onClick={() => removeFromCart(item.productId)} className="text-slate-300 hover:text-rose-500"><Trash2 size={18} /></button>
+                  ))}
                 </div>
-              ))}
+              ) : (
+                <div className="grid min-h-[280px] place-items-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 text-center text-slate-500 md:min-h-[320px]">
+                  <div><ShoppingBag size={36} className="mx-auto mb-3 text-slate-300" /><p className="font-bold text-slate-700">Todavía no hay productos</p><p className="mt-1 text-sm">Buscá o escaneá un artículo para que aparezca acá.</p></div>
+                </div>
+              )}
             </div>
 
             <div className="p-8 border-t border-slate-100 bg-white space-y-6">
