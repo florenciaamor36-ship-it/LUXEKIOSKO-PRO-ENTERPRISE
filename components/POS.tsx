@@ -217,202 +217,133 @@ const POS: React.FC<POSProps> = ({
     );
   }
 
-  // 2. Main POS Screen
+  // 2. Full-screen checkout workspace
   return (
-    <div className="flex min-h-[calc(100vh-150px)] flex-col gap-4 animate-in fade-in duration-500 lg:h-[calc(100vh-120px)] lg:min-h-0">
-      
-      {/* Active Register Header */}
-      <div className="flex flex-col gap-3 rounded-[2rem] border border-slate-800 bg-slate-900 p-3 shadow-xl sm:flex-row sm:items-center sm:justify-between sm:p-4">
-        <div className="flex items-center gap-4">
-          <button 
-            onClick={() => onSelectRegister(null)}
-            className="p-3 bg-slate-800 text-white rounded-2xl hover:bg-slate-700 transition-colors"
-          >
-            <ArrowLeft size={20} strokeWidth={3} />
-          </button>
-          <div>
-            <h2 className="text-white font-black tracking-tight">{activeRegister?.name}</h2>
-            <p className="text-indigo-400 text-[10px] font-black uppercase tracking-widest">En operación</p>
-          </div>
-        </div>
-        <div className="flex min-w-0 gap-2 sm:gap-3">
-          <div className="min-w-0 flex-1 rounded-2xl border border-slate-700 bg-slate-800 px-3 py-2 sm:px-5">
-            <p className="truncate text-[9px] font-black uppercase text-slate-400">Efectivo acumulado</p>
-            <p className="truncate font-black text-white">{formatARS(activeRegister?.balance)}</p>
-          </div>
-          <div className="min-w-0 flex-1 rounded-2xl bg-indigo-600 px-3 py-2 shadow-lg shadow-indigo-600/20 sm:px-5">
-            <p className="truncate text-[9px] font-black uppercase text-indigo-200">Total compra</p>
-            <p className="truncate font-black text-white">{formatARS(total)}</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-visible lg:flex-row lg:gap-6 lg:overflow-hidden">
-        {/* Product search and compact matches; no full quick-sale catalog by default */}
-        <div className="order-2 flex min-h-[180px] flex-1 flex-col overflow-hidden rounded-[2rem] border border-slate-200/60 bg-white shadow-sm lg:order-1 lg:rounded-[2.5rem]">
-          <div className="border-b border-slate-100 p-4 md:p-6">
-            <p className="mb-3 text-xs font-black uppercase tracking-wider text-slate-500">Buscar productos</p>
-            <div className="flex w-full gap-2 md:gap-3">
-              <div className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3 transition-all focus-within:ring-4 focus-within:ring-indigo-500/10">
-                <Search size={18} className="shrink-0 text-slate-400" />
-                <input
-                  type="text"
-                  placeholder="Nombre o código de barras…"
-                  aria-label="Buscar por nombre o código de barras"
-                  className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  onKeyDown={handleBarcodeKeyDown}
-                  autoFocus
-                />
-              </div>
-              <button type="button" onClick={() => setShowBarcodeScanner(true)} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 font-bold text-white shadow-sm transition hover:bg-indigo-700" aria-label="Escanear con la cámara">
-                <Camera size={19} /><span className="hidden sm:inline">Escanear</span>
-              </button>
+    <>
+      <div className="flex min-h-[calc(100vh-150px)] flex-col gap-3 animate-in fade-in duration-500 lg:h-[calc(100vh-160px)] lg:min-h-[560px]">
+        {/* Active register header */}
+        <div className="flex flex-col gap-3 rounded-2xl border border-slate-800 bg-slate-900 p-3 shadow-lg sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-center gap-3">
+            <button type="button" aria-label="Volver a selección de caja" onClick={() => onSelectRegister(null)} className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-slate-800 text-white hover:bg-slate-700">
+              <ArrowLeft size={20} strokeWidth={3} />
+            </button>
+            <div>
+              <h2 className="font-black tracking-tight text-white">{activeRegister?.name}</h2>
+              <p className="text-[10px] font-black uppercase tracking-widest text-indigo-300">Caja activa · venta en curso</p>
             </div>
-            <p className="mt-2 text-[11px] text-slate-500">Escaneá el artículo o escribí para ver coincidencias. El catálogo completo ya no ocupa la pantalla.</p>
           </div>
+          <div className="flex gap-2 sm:w-auto">
+            <div className="min-w-0 flex-1 rounded-xl border border-slate-700 bg-slate-800 px-3 py-2 sm:flex-none">
+              <p className="truncate text-[9px] font-black uppercase text-slate-400">Efectivo en caja</p>
+              <p className="truncate font-black text-white">{formatARS(activeRegister?.balance)}</p>
+            </div>
+            <div className="min-w-0 flex-1 rounded-xl bg-indigo-600 px-3 py-2 sm:flex-none">
+              <p className="truncate text-[9px] font-black uppercase text-indigo-100">Total de la compra</p>
+              <p className="truncate font-black text-white">{formatARS(total)}</p>
+            </div>
+          </div>
+        </div>
 
+        {/* Product search stays compact; the entire workspace below belongs to the customer's order */}
+        <section className="relative z-10 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm md:p-4" aria-label="Agregar productos a la compra">
+          <div className="flex items-center gap-2">
+            <div className="flex min-w-0 flex-1 items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 focus-within:ring-2 focus-within:ring-indigo-500/20">
+              <Search size={19} className="shrink-0 text-slate-400" />
+              <input type="text" placeholder="Escaneá o buscá un producto por nombre o código…" aria-label="Buscar producto por nombre o código de barras" className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} onKeyDown={handleBarcodeKeyDown} autoFocus />
+            </div>
+            <button type="button" onClick={() => setShowBarcodeScanner(true)} className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 font-bold text-white hover:bg-indigo-700" aria-label="Escanear con la cámara">
+              <Camera size={19} /><span className="hidden sm:inline">Escanear</span>
+            </button>
+          </div>
+          {normalizedSearch && (
+            <div className="absolute inset-x-3 top-full mt-1 max-h-48 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-xl md:inset-x-4">
+              {filteredProducts.length ? filteredProducts.map(product => (
+                <button key={product.id} type="button" onClick={() => { addToCart(product); setSearchTerm(''); }} disabled={product.stock <= 0} className="flex w-full items-center gap-3 border-b border-slate-100 px-4 py-3 text-left last:border-b-0 hover:bg-indigo-50 disabled:opacity-50">
+                  <Plus size={18} className="shrink-0 text-indigo-600" />
+                  <span className="min-w-0 flex-1"><span className="block truncate text-sm font-bold text-slate-900">{product.name}</span><span className="block text-xs text-slate-500">Código {product.barcode} · Stock {product.stock}</span></span>
+                  <span className="shrink-0 text-sm font-black text-slate-900">{formatARS(product.price)}</span>
+                </button>
+              )) : <p className="p-4 text-sm text-slate-500">No hay productos que coincidan con “{searchTerm}”.</p>}
+            </div>
+          )}
+        </section>
+
+        {/* Full-width, primary checkout summary */}
+        <section className="flex min-h-[330px] flex-1 flex-col overflow-hidden rounded-2xl border-2 border-indigo-100 bg-white shadow-md" aria-label="Resumen de compra">
+          <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 md:px-6">
+            <div><h3 className="text-lg font-black text-slate-900 md:text-xl">Resumen de compra</h3><p className="text-xs text-slate-500">Productos que lleva el cliente</p></div>
+            <span className="rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-black text-indigo-800">{cart.reduce((sum, item) => sum + item.quantity, 0)} artículos</span>
+          </div>
           <div className="min-h-0 flex-1 overflow-y-auto p-3 md:p-5 custom-scrollbar">
-            {normalizedSearch ? (
-              filteredProducts.length > 0 ? (
-                <div className="divide-y divide-slate-100">
-                  {filteredProducts.map(product => (
-                    <button key={product.id} type="button" onClick={() => { addToCart(product); setSearchTerm(''); }} disabled={product.stock <= 0}
-                      className="flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-indigo-50 disabled:cursor-not-allowed disabled:opacity-50">
-                      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><Plus size={18} /></span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-sm font-extrabold text-slate-800">{product.name}</span>
-                        <span className="block truncate text-xs text-slate-500">Código: {product.barcode} · Stock: {product.stock}</span>
-                      </span>
-                      <span className="shrink-0 text-sm font-black text-slate-900">{formatARS(product.price)}</span>
-                    </button>
-                  ))}
+            {cart.length ? (
+              <div className="space-y-2">
+                <div className="hidden grid-cols-[minmax(0,1fr)_120px_140px_140px_48px] items-center gap-3 px-4 pb-2 text-xs font-black uppercase tracking-wide text-slate-500 md:grid">
+                  <span>Producto</span><span className="text-right">Precio unitario</span><span className="text-center">Cantidad</span><span className="text-right">Subtotal</span><span />
                 </div>
-              ) : (
-                <div className="grid min-h-24 place-items-center text-center text-sm text-slate-500">No hay productos que coincidan con “{searchTerm}”.</div>
-              )
-            ) : (
-              <div className="grid min-h-24 place-items-center text-center text-sm text-slate-400">Escaneá un producto o buscá por nombre/código para agregarlo a la compra.</div>
-            )}
-          </div>
-        </div>
-
-        {/* Checkout Side Panel */}
-        <div className="order-1 flex min-h-[720px] w-full flex-col gap-4 lg:order-2 lg:h-full lg:min-h-0 lg:w-[420px] lg:gap-6">
-          <div className="flex min-h-[720px] flex-1 flex-col overflow-hidden rounded-[2rem] border border-slate-200/60 bg-white shadow-sm lg:min-h-0 lg:rounded-[2.5rem]">
-            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50 p-4 md:p-6">
-              <div>
-                <h3 className="text-lg font-black text-slate-900 md:text-xl">Resumen de compra</h3>
-                <p className="mt-1 text-xs text-slate-500">Revisá los productos antes de cobrar</p>
-              </div>
-              <span className="rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-black uppercase tracking-wide text-indigo-800">{cart.reduce((sum, item) => sum + item.quantity, 0)} artículos</span>
-            </div>
-
-            <div className="min-h-[320px] flex-1 overflow-y-auto p-3 md:min-h-[360px] md:p-5 lg:min-h-0 custom-scrollbar">
-              {cart.length ? (
-                <div className="space-y-3">
-                  {cart.map(item => (
-                    <div key={item.productId} className="flex gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm md:gap-4 md:p-5">
-                      <div className="min-w-0 flex-1">
-                        <p className="mb-2 break-words text-base font-extrabold leading-snug text-slate-900 md:text-lg">{item.name}</p>
-                        <p className="mb-3 text-xs font-medium text-slate-500">{formatARS(item.price)} por unidad</p>
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 p-1">
-                            <button aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQuantity(item.productId, -1)} className="grid h-9 w-9 place-items-center rounded-lg text-indigo-700 hover:bg-white"><Minus size={18} strokeWidth={3} /></button>
-                            <span className="w-9 text-center text-base font-black text-slate-900">{item.quantity}</span>
-                            <button aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQuantity(item.productId, 1)} className="grid h-9 w-9 place-items-center rounded-lg text-indigo-700 hover:bg-white"><Plus size={18} strokeWidth={3} /></button>
-                          </div>
-                          <span className="text-lg font-black text-slate-900 md:text-xl">{formatARS(item.total)}</span>
-                        </div>
-                      </div>
-                      <button aria-label={`Quitar ${item.name} de la compra`} onClick={() => removeFromCart(item.productId)} className="self-start rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600"><Trash2 size={19} /></button>
+                {cart.map(item => (
+                  <div key={item.productId} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-3 shadow-sm md:grid-cols-[minmax(0,1fr)_120px_140px_140px_48px] md:gap-3 md:px-4">
+                    <div className="min-w-0"><p className="break-words text-base font-extrabold leading-snug text-slate-900 md:text-lg">{item.name}</p><p className="mt-1 text-xs text-slate-500 md:hidden">{formatARS(item.price)} c/u</p></div>
+                    <span className="hidden text-right text-sm font-semibold text-slate-700 md:block">{formatARS(item.price)}</span>
+                    <div className="col-start-1 row-start-2 flex w-fit items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 p-1 md:col-auto md:row-auto md:mx-auto">
+                      <button type="button" aria-label={`Quitar una unidad de ${item.name}`} onClick={() => updateQuantity(item.productId, -1)} className="grid h-9 w-9 place-items-center rounded-md text-indigo-700 hover:bg-white"><Minus size={18} strokeWidth={3} /></button>
+                      <span className="w-9 text-center text-base font-black text-slate-900">{item.quantity}</span>
+                      <button type="button" aria-label={`Agregar una unidad de ${item.name}`} onClick={() => updateQuantity(item.productId, 1)} className="grid h-9 w-9 place-items-center rounded-md text-indigo-700 hover:bg-white"><Plus size={18} strokeWidth={3} /></button>
                     </div>
-                  ))}
-                </div>
-              ) : (
-                <div className="grid min-h-[280px] place-items-center rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 text-center text-slate-500 md:min-h-[320px]">
-                  <div><ShoppingBag size={36} className="mx-auto mb-3 text-slate-300" /><p className="font-bold text-slate-700">Todavía no hay productos</p><p className="mt-1 text-sm">Buscá o escaneá un artículo para que aparezca acá.</p></div>
-                </div>
-              )}
-            </div>
-
-            <div className="p-8 border-t border-slate-100 bg-white space-y-6">
-              <div className="grid grid-cols-4 gap-2">
-                {[
-                  { id: 'cash', label: 'Efectivo', icon: <Banknote size={18} /> },
-                  { id: 'card', label: 'Tarjeta', icon: <CreditCard size={18} /> },
-                  { id: 'transfer', label: 'Transf.', icon: <Landmark size={18} /> },
-                  { id: 'mixed', label: 'Dividido', icon: <ShoppingBag size={18} /> },
-                ].map(method => (
-                  <button
-                    key={method.id}
-                    onClick={() => setPaymentMethod(method.id as Sale['paymentMethod'])}
-                    className={`flex flex-col items-center gap-2 p-2 rounded-2xl text-[9px] font-black uppercase tracking-widest border transition-all ${
-                      paymentMethod === method.id
-                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-xl shadow-indigo-200'
-                        : 'bg-white border-slate-200 text-slate-400 hover:border-slate-300'
-                    }`}
-                  >
-                    {method.icon}
-                    {method.label}
-                  </button>
+                    <span className="col-start-2 row-span-2 row-start-1 whitespace-nowrap text-right text-base font-black text-slate-900 md:col-auto md:row-auto md:text-lg">{formatARS(item.total)}</span>
+                    <button type="button" aria-label={`Quitar ${item.name} de la compra`} onClick={() => removeFromCart(item.productId)} className="hidden h-10 w-10 place-items-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-600 md:grid"><Trash2 size={19} /></button>
+                    <button type="button" aria-label={`Quitar ${item.name} de la compra`} onClick={() => removeFromCart(item.productId)} className="col-start-2 row-start-2 justify-self-end rounded-lg p-2 text-slate-400 hover:bg-rose-50 hover:text-rose-600 md:hidden"><Trash2 size={18} /></button>
+                  </div>
                 ))}
               </div>
-
-              {paymentMethod === 'mixed' && (
-                <div className="rounded-2xl bg-indigo-50 border border-indigo-100 p-4 space-y-3">
-                  <p className="text-xs font-black uppercase tracking-wide text-indigo-900">Repartí el total entre medios</p>
-                  <label className="block text-xs font-bold text-slate-700">Efectivo aplicado
-                    <input aria-label="Importe pagado en efectivo" type="number" min="0" step="0.01" inputMode="decimal" value={splitCash} onChange={event => setSplitCash(event.target.value)} className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" />
-                  </label>
-                  <label className="block text-xs font-bold text-slate-700">Transferencia aplicada
-                    <input aria-label="Importe pagado por transferencia" type="number" min="0" step="0.01" inputMode="decimal" value={splitTransfer} onChange={event => setSplitTransfer(event.target.value)} className="mt-1 w-full rounded-xl border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" />
-                  </label>
-                  <div className="flex justify-between rounded-xl bg-white px-3 py-2 text-xs font-bold text-slate-700"><span>Tarjeta (resto)</span><span>{formatARS(Math.max(0, splitCardAmount))}</span></div>
-                  {!splitIsBalanced && <p role="alert" className="text-xs font-bold text-rose-700">Los importes en efectivo y transferencia no pueden superar el total.</p>}
-                  <p className="text-[10px] leading-relaxed text-slate-600">El POS registra los importes; no verifica pagos con tarjeta ni transferencias.</p>
-                </div>
-              )}
-
-              {cashPaymentAmount > 0 && (
-                <div className="rounded-2xl bg-emerald-50 border border-emerald-100 p-4 space-y-2">
-                  <label htmlFor="cash-received" className="block text-xs font-black uppercase tracking-wide text-emerald-900">Efectivo recibido · aplicado {formatARS(cashPaymentAmount)}</label>
-                  <input
-                    id="cash-received"
-                    type="number"
-                    min={cashPaymentAmount}
-                    step="0.01"
-                    inputMode="decimal"
-                    value={cashReceived}
-                    onChange={event => setCashReceived(event.target.value)}
-                    placeholder={`Mínimo ${cashPaymentAmount.toFixed(2)}`}
-                    className="w-full rounded-xl border border-emerald-200 bg-white px-4 py-3 text-lg font-bold text-slate-900 outline-none focus:ring-2 focus:ring-emerald-400"
-                  />
-                  <div className="flex justify-between text-sm font-bold text-emerald-900">
-                    <span>Vuelto</span>
-                    <span>{formatARS(Math.max(0, cashReceivedAmount - cashPaymentAmount))}</span>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-between items-end px-1 border-t border-slate-50 pt-4">
-                <span className="text-slate-900 font-extrabold text-sm uppercase tracking-wider mb-1">TOTAL</span>
-                <span className="text-4xl font-black text-indigo-600 tracking-tighter">{formatARS(total)}</span>
+            ) : (
+              <div className="grid h-full min-h-[240px] place-items-center rounded-xl border-2 border-dashed border-slate-200 bg-slate-50 px-6 text-center text-slate-500">
+                <div><ShoppingBag size={40} className="mx-auto mb-3 text-slate-300" /><p className="text-lg font-bold text-slate-700">Todavía no hay productos</p><p className="mt-1 text-sm">Escaneá un artículo o buscá arriba para agregarlo.</p></div>
               </div>
-
-              <button
-                onClick={handleFinishSale}
-                disabled={cart.length === 0 || processingSale || !cashIsEnough || !splitIsBalanced}
-                className="w-full bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-300 text-white py-5 rounded-[1.5rem] font-black text-lg shadow-2xl transition-all flex items-center justify-center gap-3 active:scale-95 group"
-              >
-                {processingSale ? 'REGISTRANDO VENTA…' : 'PAGAR Y GENERAR TICKET'}
-                <Zap size={20} className="fill-indigo-500 text-indigo-500 group-hover:scale-125 transition-transform" />
-              </button>
-            </div>
+            )}
           </div>
-        </div>
+        </section>
+
+        {/* Payment controls and total stay visible below the order */}
+        <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm md:p-4" aria-label="Cobro de la compra">
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {[
+              { id: 'cash', label: 'Efectivo', icon: <Banknote size={18} /> },
+              { id: 'card', label: 'Tarjeta', icon: <CreditCard size={18} /> },
+              { id: 'transfer', label: 'Transferencia', icon: <Landmark size={18} /> },
+              { id: 'mixed', label: 'Pago dividido', icon: <ShoppingBag size={18} /> },
+            ].map(method => (
+              <button key={method.id} type="button" onClick={() => setPaymentMethod(method.id as Sale['paymentMethod'])} className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-xs font-black transition md:text-sm ${paymentMethod === method.id ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-300'}`}>
+                {method.icon}{method.label}
+              </button>
+            ))}
+          </div>
+
+          {paymentMethod === 'mixed' && (
+            <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-3 sm:grid-cols-3">
+              <label className="text-xs font-bold text-slate-700">Efectivo aplicado<input aria-label="Importe pagado en efectivo" type="number" min="0" step="0.01" inputMode="decimal" value={splitCash} onChange={event => setSplitCash(event.target.value)} className="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" /></label>
+              <label className="text-xs font-bold text-slate-700">Transferencia aplicada<input aria-label="Importe pagado por transferencia" type="number" min="0" step="0.01" inputMode="decimal" value={splitTransfer} onChange={event => setSplitTransfer(event.target.value)} className="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" /></label>
+              <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-700"><span>Tarjeta (resto)</span><span>{formatARS(Math.max(0, splitCardAmount))}</span></div>
+              {!splitIsBalanced && <p role="alert" className="text-xs font-bold text-rose-700 sm:col-span-3">Los importes en efectivo y transferencia no pueden superar el total.</p>}
+              <p className="text-[10px] text-slate-600 sm:col-span-3">El POS registra los importes; no verifica pagos con tarjeta ni transferencias.</p>
+            </div>
+          )}
+
+          {cashPaymentAmount > 0 && (
+            <div className="mt-3 grid grid-cols-1 items-end gap-2 rounded-xl border border-emerald-100 bg-emerald-50 p-3 sm:grid-cols-2">
+              <label htmlFor="cash-received" className="text-xs font-black text-emerald-900">Efectivo recibido · aplicado {formatARS(cashPaymentAmount)}<input id="cash-received" type="number" min={cashPaymentAmount} step="0.01" inputMode="decimal" value={cashReceived} onChange={event => setCashReceived(event.target.value)} placeholder={`Mínimo ${cashPaymentAmount.toFixed(2)}`} className="mt-1 w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-base font-bold text-slate-900" /></label>
+              <div className="flex items-center justify-between rounded-lg bg-white px-3 py-3 text-sm font-bold text-emerald-900"><span>Vuelto</span><span>{formatARS(Math.max(0, cashReceivedAmount - cashPaymentAmount))}</span></div>
+            </div>
+          )}
+
+          <div className="mt-3 flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+            <div><p className="text-xs font-black uppercase tracking-widest text-slate-500">Total a cobrar</p><p className="text-3xl font-black tracking-tight text-indigo-700 md:text-4xl">{formatARS(total)}</p></div>
+            <button type="button" onClick={handleFinishSale} disabled={cart.length === 0 || processingSale || !cashIsEnough || !splitIsBalanced} className="flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-slate-900 px-6 py-4 text-base font-black text-white shadow-lg transition hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 sm:w-auto md:min-w-80 md:text-lg">
+              {processingSale ? 'REGISTRANDO VENTA…' : 'COBRAR Y GENERAR TICKET'}<Zap size={20} className="fill-indigo-400 text-indigo-400" />
+            </button>
+          </div>
+        </section>
       </div>
+
 
       {showBarcodeScanner && (
         <BarcodeCameraScanner
@@ -543,7 +474,7 @@ const POS: React.FC<POSProps> = ({
           .print\\:hidden { display: none !important; }
         }
       `}</style>
-    </div>
+    </>
   );
 };
 
