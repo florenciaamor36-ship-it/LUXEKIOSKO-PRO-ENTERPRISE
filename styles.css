@@ -247,3 +247,158 @@ svg {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Full-app Pixar-inspired clay treatment: every working screen, not only the sidebar. */
+.pixar-stage-bg main {
+  color: #28204d;
+}
+
+.pixar-stage-bg main h1 {
+  color: #382168;
+  text-shadow: 0 2px 0 rgba(255, 255, 255, 0.88), 0 5px 12px rgba(67, 56, 202, 0.14);
+}
+
+.pixar-stage-bg main h2,
+.pixar-stage-bg main h3 {
+  color: #302052;
+}
+
+.pixar-stage-bg main div[class*="bg-white"][class*="rounded"],
+.pixar-stage-bg main section[class*="bg-white"][class*="rounded"],
+.pixar-stage-bg main article[class*="bg-white"][class*="rounded"],
+.pixar-stage-bg main [class*="interactive-card"] {
+  background: linear-gradient(155deg, #ffffff 0%, #faf8ff 52%, #eef1ff 100%) !important;
+  border: 2px solid rgba(255, 255, 255, 0.98) !important;
+  box-shadow:
+    0 12px 25px rgba(49, 26, 87, 0.12),
+    0 3px 8px rgba(49, 26, 87, 0.07),
+    inset 0 4px 8px rgba(255, 255, 255, 0.98),
+    inset 0 -5px 10px rgba(190, 199, 228, 0.46) !important;
+}
+
+.pixar-stage-bg main div[class*="bg-slate-50"][class*="rounded"],
+.pixar-stage-bg main div[class*="bg-gray-50"][class*="rounded"] {
+  background: linear-gradient(155deg, #ffffff 0%, #f4f5ff 58%, #e9edff 100%) !important;
+  border-color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    0 5px 12px rgba(49, 26, 87, 0.09),
+    inset 0 3px 6px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 6px rgba(190, 199, 228, 0.38);
+}
+
+.pixar-stage-bg main div[class*="bg-amber-50"][class*="rounded"],
+.pixar-stage-bg main div[class*="bg-rose-50"][class*="rounded"],
+.pixar-stage-bg main div[class*="bg-emerald-50"][class*="rounded"],
+.pixar-stage-bg main div[class*="bg-indigo-50"][class*="rounded"] {
+  border-width: 2px;
+  border-style: solid;
+  box-shadow: 0 6px 14px rgba(49, 26, 87, 0.08), inset 0 3px 7px rgba(255, 255, 255, 0.82);
+}
+
+.pixar-stage-bg main div[class*="bg-slate-900"][class*="rounded"] {
+  background: linear-gradient(160deg, #46306f 0%, #29154e 62%, #1c1038 100%) !important;
+  border: 2px solid rgba(255, 225, 150, 0.48) !important;
+  box-shadow: 0 12px 22px rgba(28, 16, 56, 0.25), inset 0 4px 8px rgba(255, 255, 255, 0.16), inset 0 -5px 8px rgba(0, 0, 0, 0.24);
+}
+
+.pixar-stage-bg main button {
+  border: 1.5px solid rgba(255, 255, 255, 0.92);
+  border-radius: 0.9rem;
+  box-shadow:
+    0 5px 11px rgba(49, 26, 87, 0.16),
+    inset 0 3px 6px rgba(255, 255, 255, 0.76),
+    inset 0 -4px 7px rgba(49, 26, 87, 0.12);
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1), filter 180ms ease, box-shadow 180ms ease;
+}
+
+.pixar-stage-bg main button:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.04) saturate(1.05);
+  box-shadow: 0 9px 16px rgba(49, 26, 87, 0.18), inset 0 3px 7px rgba(255, 255, 255, 0.78), inset 0 -4px 7px rgba(49, 26, 87, 0.12);
+}
+
+.pixar-stage-bg main button:active:not(:disabled) {
+  transform: translateY(1px) scale(0.98);
+}
+
+.pixar-stage-bg main button:disabled {
+  filter: saturate(0.55);
+  box-shadow: none;
+}
+
+.pixar-stage-bg main button[class*="bg-indigo-"],
+.pixar-stage-bg main button[class*="bg-blue-"],
+.pixar-stage-bg main button[class*="bg-violet-"] {
+  color: #fff !important;
+  background: linear-gradient(180deg, #9b8cff 0%, #6554df 52%, #4532bc 100%) !important;
+}
+
+.pixar-stage-bg main button[class*="bg-emerald-"],
+.pixar-stage-bg main button[class*="bg-green-"] {
+  color: #fff !important;
+  background: linear-gradient(180deg, #63e6af 0%, #19aa78 54%, #087b62 100%) !important;
+}
+
+.pixar-stage-bg main button[class*="bg-rose-"],
+.pixar-stage-bg main button[class*="bg-red-"] {
+  color: #fff !important;
+  background: linear-gradient(180deg, #ff9aab 0%, #f05278 55%, #d52f61 100%) !important;
+}
+
+.pixar-stage-bg main button[class*="bg-amber-"],
+.pixar-stage-bg main button[class*="bg-yellow-"] {
+  color: #43280b !important;
+  background: linear-gradient(180deg, #ffe987 0%, #ffc94c 55%, #eaa326 100%) !important;
+}
+
+.pixar-stage-bg main button[class*="bg-slate-900"],
+.pixar-stage-bg main button[class*="bg-slate-800"],
+.pixar-stage-bg main button[class*="bg-gray-900"] {
+  color: #fff !important;
+  background: linear-gradient(180deg, #6b548c 0%, #403060 55%, #2b1b4b 100%) !important;
+}
+
+.pixar-stage-bg main button[class*="bg-white"],
+.pixar-stage-bg main button[class*="bg-slate-50"],
+.pixar-stage-bg main button[class*="bg-gray-50"] {
+  color: #45366f;
+  background: linear-gradient(180deg, #ffffff 0%, #f1f2ff 100%) !important;
+}
+
+.pixar-stage-bg main table {
+  border-collapse: separate;
+  border-spacing: 0;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.pixar-stage-bg main thead,
+.pixar-stage-bg main thead tr {
+  background: linear-gradient(180deg, #eeeaff 0%, #dcd8fb 100%) !important;
+  color: #45366f;
+}
+
+.pixar-stage-bg main tbody tr:nth-child(even) {
+  background-color: rgba(239, 240, 255, 0.58);
+}
+
+.pixar-stage-bg main tbody tr:hover {
+  background-color: rgba(226, 222, 255, 0.72);
+}
+
+.pixar-stage-bg main input[type="checkbox"],
+.pixar-stage-bg main input[type="radio"] {
+  accent-color: #6955dc;
+  filter: drop-shadow(0 2px 2px rgba(67, 56, 202, 0.18));
+}
+
+.pixar-stage-bg main hr {
+  border-color: rgba(196, 181, 253, 0.52);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixar-stage-bg main button,
+  .pixar-stage-bg main [class*="interactive-card"] {
+    transition: none !important;
+  }
+}
