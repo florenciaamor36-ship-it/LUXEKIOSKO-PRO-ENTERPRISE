@@ -2,7 +2,8 @@
 import React, { useState, useMemo, useRef } from 'react';
 import { Product, SaleItem, Sale, SalePayment, RegisterSession } from '../types';
 import { getPaymentMethodLabel, getSalePaymentBreakdown, roundMoney } from '../utils/payments';
-import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Landmark, ShoppingBag, Zap, Monitor, ArrowLeft, Printer, CheckCircle2 } from 'lucide-react';
+import { Search, Plus, Minus, Trash2, CreditCard, Banknote, Landmark, ShoppingBag, Zap, Monitor, ArrowLeft, Printer, CheckCircle2, Camera } from 'lucide-react';
+import BarcodeCameraScanner from './BarcodeCameraScanner';
 import { toast } from 'react-hot-toast';
 import { formatARS } from '../utils/format';
 
@@ -30,6 +31,7 @@ const POS: React.FC<POSProps> = ({
   const [splitTransfer, setSplitTransfer] = useState('0');
   const [completedSale, setCompletedSale] = useState<Sale | null>(null);
   const [processingSale, setProcessingSale] = useState(false);
+  const [showBarcodeScanner, setShowBarcodeScanner] = useState(false);
   const ticketRef = useRef<HTMLDivElement>(null);
 
   const activeRegister = useMemo(() => 
@@ -54,6 +56,23 @@ const POS: React.FC<POSProps> = ({
     }
     addToCart(product);
     setSearchTerm('');
+  };
+
+  const handleCameraBarcode = (barcode: string): boolean => {
+    const product = products.find(item => item.barcode.trim() === barcode.trim());
+    if (!product) {
+      toast.error(`Leí ${barcode}, pero ese código no está cargado en Inventario.`);
+      return false;
+    }
+    if (product.stock <= 0) {
+      toast.error(`${product.name} no tiene stock disponible.`);
+      return false;
+    }
+    addToCart(product);
+    setSearchTerm('');
+    toast.success(`Agregado: ${product.name}`);
+    setShowBarcodeScanner(false);
+    return true;
   };
 
   const addToCart = (product: Product) => {
@@ -231,17 +250,23 @@ const POS: React.FC<POSProps> = ({
         {/* Product Selection Area */}
         <div className="flex-1 bg-white rounded-[2.5rem] border border-slate-200/60 flex flex-col overflow-hidden shadow-sm">
           <div className="p-8 border-b border-slate-100 flex flex-col md:flex-row gap-6 justify-between items-start md:items-center">
-            <div className="w-full flex items-center gap-3 bg-slate-50 px-5 py-3.5 rounded-[1.25rem] border border-slate-200 focus-within:ring-4 focus-within:ring-indigo-500/10 transition-all">
-              <Search size={18} className="text-slate-400" />
-              <input 
-                type="text" 
-                placeholder="Escanee código de barras o busque producto..." 
-                className="bg-transparent flex-1 outline-none text-sm font-semibold"
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                onKeyDown={handleBarcodeKeyDown}
-                autoFocus
-              />
+            <div className="flex w-full gap-3">
+              <div className="flex min-w-0 flex-1 items-center gap-3 rounded-[1.25rem] border border-slate-200 bg-slate-50 px-5 py-3.5 transition-all focus-within:ring-4 focus-within:ring-indigo-500/10">
+                <Search size={18} className="shrink-0 text-slate-400" />
+                <input
+                  type="text"
+                  placeholder="Escaneá con lector o buscá producto…"
+                  aria-label="Buscar por nombre o código de barras"
+                  className="min-w-0 flex-1 bg-transparent text-sm font-semibold outline-none"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onKeyDown={handleBarcodeKeyDown}
+                  autoFocus
+                />
+              </div>
+              <button type="button" onClick={() => setShowBarcodeScanner(true)} className="inline-flex shrink-0 items-center justify-center gap-2 rounded-2xl bg-indigo-600 px-4 py-3 font-bold text-white shadow-sm transition hover:bg-indigo-700" aria-label="Escanear con la cámara">
+                <Camera size={19} /><span className="hidden sm:inline">Escanear</span>
+              </button>
             </div>
           </div>
 
@@ -378,6 +403,13 @@ const POS: React.FC<POSProps> = ({
           </div>
         </div>
       </div>
+
+      {showBarcodeScanner && (
+        <BarcodeCameraScanner
+          onDetected={handleCameraBarcode}
+          onClose={() => setShowBarcodeScanner(false)}
+        />
+      )}
 
       {/* 3. Ticket Modal */}
       {completedSale && (
