@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Banknote, LockKeyholeOpen, LockKeyhole, ArrowDownToLine, ArrowUpFromLine, ClipboardList } from 'lucide-react';
 import { CashOperation, CashSession, RegisterSession } from '../types';
 import { formatARS } from '../utils/format';
@@ -27,6 +27,12 @@ const CashManagement: React.FC<CashManagementProps> = ({ registers, cashSessions
   const operations = useMemo(() => cashOperations.filter(item => item.registerId === registerId), [cashOperations, registerId]);
   const history = useMemo(() => cashSessions.filter(session => session.registerId === registerId), [cashSessions, registerId]);
 
+  useEffect(() => {
+    if (!registers.some(item => item.id === registerId)) {
+      setRegisterId(registers[0]?.id ?? '');
+    }
+  }, [registers, registerId]);
+
   const safeRun = async (task: () => Promise<void>) => {
     if (busy) return;
     setBusy(true);
@@ -41,6 +47,7 @@ const CashManagement: React.FC<CashManagementProps> = ({ registers, cashSessions
         <div className="flex flex-col md:flex-row md:items-end gap-4">
           <label className="flex-1 text-sm font-bold text-slate-700">Caja
             <select value={registerId} onChange={event => setRegisterId(event.target.value)} className="mt-2 w-full rounded-xl border border-slate-200 px-4 py-3">
+              {registers.length === 0 && <option value="">No hay cajas disponibles</option>}
               {registers.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
           </label>
@@ -56,7 +63,7 @@ const CashManagement: React.FC<CashManagementProps> = ({ registers, cashSessions
             <p className="text-sm text-amber-800 mt-1">Contá el fondo que realmente queda en el cajón. Ese importe será la base del próximo turno.</p>
             <div className="mt-4 flex flex-col sm:flex-row gap-3">
               <input aria-label="Fondo inicial" type="number" min="0" step="0.01" value={opening} onChange={event => setOpening(event.target.value)} className="rounded-xl border border-amber-200 bg-white px-4 py-3" />
-              <button disabled={!register || busy} onClick={() => safeRun(() => onOpen(registerId, Number(opening)))} className="rounded-xl bg-amber-600 px-5 py-3 font-bold text-white disabled:opacity-40">Abrir turno</button>
+              <button type="button" disabled={!register || busy} title={!register ? 'Elegí una caja para activar este botón.' : 'Abrir el turno de la caja seleccionada'} onClick={() => safeRun(() => onOpen(registerId, Number(opening)))} className="rounded-xl bg-amber-600 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Abrir turno</button>
             </div>
           </div>
         ) : (
@@ -76,7 +83,7 @@ const CashManagement: React.FC<CashManagementProps> = ({ registers, cashSessions
               <p className="text-sm text-indigo-900 mt-1">Contá el efectivo físico, no copies el esperado. El sistema guardará la diferencia y no la corregirá en silencio.</p>
               <div className="mt-4 flex flex-col sm:flex-row gap-3">
                 <input aria-label="Efectivo contado al cierre" type="number" min="0" step="0.01" value={counted} onChange={event => setCounted(event.target.value)} placeholder="Efectivo contado" className="rounded-xl border border-indigo-200 bg-white px-4 py-3" />
-                <button disabled={busy || counted === ''} onClick={() => window.confirm('¿Cerrar el turno y guardar el arqueo?') && safeRun(async () => { await onClose(registerId, Number(counted)); setCounted(''); })} className="rounded-xl bg-indigo-700 px-5 py-3 font-bold text-white disabled:opacity-40">Cerrar y guardar arqueo</button>
+                <button type="button" disabled={busy || counted === ''} title={counted === '' ? 'Ingresá el efectivo contado para activar este botón.' : 'Guardar el conteo y cerrar el turno'} onClick={() => window.confirm('¿Cerrar el turno y guardar el arqueo?') && safeRun(async () => { await onClose(registerId, Number(counted)); setCounted(''); })} className="rounded-xl bg-indigo-700 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Cerrar y guardar arqueo</button>
               </div>
             </div>
           </div>
@@ -128,7 +135,9 @@ const CashOperationForm: React.FC<CashOperationFormProps> = ({ title, button, ty
     <div className="mt-4 space-y-3">
       <input aria-label={`${title}: importe`} type="number" min="0.01" step="0.01" value={amount} onChange={event => onAmount(event.target.value)} placeholder="Importe" className="w-full rounded-xl border border-slate-200 px-4 py-3" />
       <input aria-label={`${title}: motivo`} maxLength={300} value={reason} onChange={event => onReason(event.target.value)} placeholder="Motivo obligatorio" className="w-full rounded-xl border border-slate-200 px-4 py-3" />
-      <button disabled={disabled || !amount || reason.trim().length < 5} onClick={onSubmit} className={`w-full rounded-xl px-4 py-3 font-bold text-white disabled:opacity-40 ${type === 'income' ? 'bg-emerald-600' : 'bg-rose-600'}`}>{button}</button>
+      <button type="button" disabled={disabled || !amount || Number(amount) <= 0 || reason.trim().length < 5} title={!amount || Number(amount) <= 0 ? 'Ingresá un importe mayor que cero.' : reason.trim().length < 5 ? 'Escribí un motivo de al menos 5 caracteres.' : undefined} onClick={onSubmit} className={`w-full rounded-xl px-4 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40 ${type === 'income' ? 'bg-emerald-600' : 'bg-rose-600'}`}>{button}</button>
+      {(!amount || Number(amount) <= 0) && <p className="text-xs text-slate-500">Ingresá un importe mayor que cero para habilitar el botón.</p>}
+      {amount && Number(amount) > 0 && reason.trim().length < 5 && <p className="text-xs text-slate-500">Agregá un motivo de al menos 5 caracteres para habilitar el botón.</p>}
     </div>
   </div>
 );
