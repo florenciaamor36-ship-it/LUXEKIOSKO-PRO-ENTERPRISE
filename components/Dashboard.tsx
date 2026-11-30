@@ -3,7 +3,7 @@ import React, { useRef } from 'react';
 import { Product, Sale, SaleReturn, SaleVoid, RegisterSession } from '../types';
 import { netSalesForDay } from '../utils/revenue';
 import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
-import { Package, AlertCircle, Wallet, ArrowUpRight, ArrowDownRight, Monitor, Download, Upload, Database } from 'lucide-react';
+import { ArrowUpRight, ArrowDownRight, Download, Upload, Database } from 'lucide-react';
 import { formatARS } from '../utils/format';
 
 interface DashboardProps {
@@ -42,7 +42,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         <StatCard 
           title="Ventas netas del día" 
           value={formatARS(totalRevenue)}
-          icon={<span className="pixar-icon-orb orb-emerald w-11 h-11"><Wallet size={20} /></span>} 
+          icon={<img src="./dashboard-icons/sales-wallet-green.png" alt="Ventas" className="h-[72px] w-[72px] object-contain drop-shadow-md" />} 
           bgColor="bg-emerald-50" 
         />
         <StatCard 
@@ -50,20 +50,20 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
           value={lowStockProducts.length.toString()} 
           trend="Acción requerida"
           isPositive={lowStockProducts.length === 0}
-          icon={<span className="pixar-icon-orb orb-rose w-11 h-11"><AlertCircle size={20} /></span>} 
+          icon={<img src="./dashboard-icons/stock-alert-pink.png" alt="Alerta de stock crítico" className="h-[72px] w-[72px] object-contain drop-shadow-md" />} 
           bgColor="bg-rose-50" 
           alert={lowStockProducts.length > 0}
         />
         <StatCard 
           title="Cajas configuradas" 
           value={registers.length.toString()} 
-          icon={<span className="pixar-icon-orb orb-indigo w-11 h-11"><Monitor size={20} /></span>} 
+          icon={<img src="./dashboard-icons/registers-blue.png" alt="Cajas configuradas" className="h-[72px] w-[72px] object-contain drop-shadow-md" />} 
           bgColor="bg-indigo-50" 
         />
         <StatCard 
           title="Productos cargados" 
           value={products.length.toString()} 
-          icon={<span className="pixar-icon-orb orb-amber w-11 h-11"><Package size={20} /></span>} 
+          icon={<img src="./dashboard-icons/products-gold.png" alt="Productos cargados" className="h-[72px] w-[72px] object-contain drop-shadow-md" />} 
           bgColor="bg-amber-50" 
         />
       </div>
