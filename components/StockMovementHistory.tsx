@@ -27,7 +27,7 @@ const StockMovementHistory: React.FC<StockMovementHistoryProps> = ({ movements }
   };
 
   return (
-    <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
+    <section className="interactive-card overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col gap-4 border-b border-slate-100 p-5 md:flex-row md:items-center md:justify-between md:p-6">
         <div>
           <h2 className="text-xl font-extrabold text-slate-900">Historial de movimientos de stock</h2>
@@ -65,7 +65,7 @@ const StockMovementHistory: React.FC<StockMovementHistoryProps> = ({ movements }
             <tr><th className="px-5 py-3">Fecha y hora</th><th className="px-5 py-3">Producto</th><th className="px-5 py-3">Tipo / referencia</th><th className="px-5 py-3 text-right">Variación</th><th className="px-5 py-3">Motivo</th></tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
-            {filtered.map(item => <tr key={item.id} className="hover:bg-slate-50">
+            {filtered.map(item => <tr key={item.id} className="motion-row hover:bg-slate-50">
               <td className="whitespace-nowrap px-5 py-3 text-xs text-slate-500">{new Date(item.timestamp).toLocaleString('es-AR')}</td>
               <td className="px-5 py-3"><p className="font-bold text-slate-800">{item.productName}</p><p className="text-[10px] text-slate-400">ID: {item.productId}</p></td>
               <td className="px-5 py-3"><p className="font-semibold text-slate-700">{stockMovementLabel(item.type)}</p><p className="text-[10px] text-slate-400">{item.referenceId}</p></td>

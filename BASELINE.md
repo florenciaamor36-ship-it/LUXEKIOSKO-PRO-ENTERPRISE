@@ -34,6 +34,6 @@ El archivo `app.py` de la publicación original es un ZIP convencional con conte
 - La base y el archivo JSON no están cifrados; las copias pueden incluir datos de ventas e inventario y deben guardarse en un lugar privado.
 - No hay cuentas/roles, backend, compras/proveedores, cierre real de caja ni conexión confirmada con impresoras térmicas.
 - No se encontró integración de factura electrónica ARCA.
-- La interfaz se modificó para empaquetar Tailwind/animaciones en el build y usar fuente de sistema sin Google Fonts; falta prueba offline en un kiosco real.
+- Tailwind y animaciones se empaquetan en el build con fuente de sistema; hay entradas de pantalla, aparición escalonada de tarjetas e interacciones suaves, con respeto por prefers-reduced-motion. Falta prueba visual y de uso en kiosco real.
 - No había manifiesto npm ni workflow de compilación. La compilación de esta rama se validará mediante GitHub Actions; el contenedor de trabajo no tiene Node.js/npm instalados.
 - No se probó con escáner, impresora ni hardware real.

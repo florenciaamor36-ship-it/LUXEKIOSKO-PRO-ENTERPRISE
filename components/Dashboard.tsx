@@ -38,7 +38,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         <p className="text-slate-500 font-medium">Resumen de ventas netas, stock y cajas en este dispositivo</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 stagger-children">
         <StatCard 
           title="Ventas netas del día" 
           value={formatARS(totalRevenue)}
@@ -68,7 +68,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         />
       </div>
 
-      <section className="bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-200/60">
+      <section className="interactive-card bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-200/60">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
           <div className="flex items-start gap-4">
             <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600"><Database size={22} /></div>
@@ -79,8 +79,8 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
             </div>
           </div>
           <div className="flex gap-3 shrink-0">
-            <button type="button" onClick={onExportBackup} className="inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-700"><Download size={17} /> Descargar copia</button>
-            <button type="button" onClick={() => backupInput.current?.click()} className="inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50"><Upload size={17} /> Restaurar</button>
+            <button type="button" onClick={onExportBackup} className="interactive-button inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-700"><Download size={17} /> Descargar copia</button>
+            <button type="button" onClick={() => backupInput.current?.click()} className="interactive-button inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50"><Upload size={17} /> Restaurar</button>
             <input ref={backupInput} type="file" accept="application/json,.json" className="hidden" onChange={async event => {
               const file = event.target.files?.[0];
               event.target.value = '';
@@ -94,7 +94,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Register Balances */}
-        <div className="bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
+        <div className="interactive-card bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
           <h3 className="text-xl font-extrabold text-slate-900 mb-2">Efectivo esperado por caja</h3>
           <p className="text-xs text-slate-500 mb-6">Saldo esperado local. El conteo y las diferencias quedan en Caja y arqueos; no se sincroniza entre equipos.</p>
           <div className="space-y-4">
@@ -119,7 +119,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         </div>
 
         {/* Performance Chart */}
-        <div className="lg:col-span-2 bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
+        <div className="interactive-card lg:col-span-2 bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
           <h3 className="text-xl font-extrabold text-slate-900 mb-2">Ventas netas (7 días)</h3>
           <p className="mb-8 text-xs text-slate-500">Cada día resta anulaciones y devoluciones registradas en esa fecha.</p>
           <div className="h-[300px] w-full">
@@ -156,7 +156,7 @@ interface StatCardProps {
 }
 
 const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive = true, icon, bgColor, alert }) => (
-  <div className={`p-6 rounded-[2rem] bg-white border ${alert ? 'border-rose-200' : 'border-slate-200/60'} shadow-sm relative group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300`}>
+  <div className={`interactive-card p-6 rounded-[2rem] bg-white border ${alert ? 'border-rose-200' : 'border-slate-200/60'} shadow-sm relative group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300`}>
     <div className="flex justify-between items-start mb-6">
       <div className={`p-3.5 rounded-2xl ${bgColor}`}>
         {icon}
