@@ -65,6 +65,7 @@ const CashManagement: React.FC<CashManagementProps> = ({ registers, cashSessions
               <input aria-label="Fondo inicial" type="number" min="0" step="0.01" value={opening} onChange={event => setOpening(event.target.value)} className="rounded-xl border border-amber-200 bg-white px-4 py-3" />
               <button type="button" disabled={!register || busy} title={!register ? 'Elegí una caja para activar este botón.' : 'Abrir el turno de la caja seleccionada'} onClick={() => safeRun(() => onOpen(registerId, Number(opening)))} className="rounded-xl bg-amber-600 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Abrir turno</button>
             </div>
+            {!register && <p role="status" className="mt-3 text-sm font-semibold text-amber-800">Elegí una caja en el selector para habilitar la apertura del turno.</p>}
           </div>
         ) : (
           <div className="space-y-6">
@@ -85,6 +86,7 @@ const CashManagement: React.FC<CashManagementProps> = ({ registers, cashSessions
                 <input aria-label="Efectivo contado al cierre" type="number" min="0" step="0.01" value={counted} onChange={event => setCounted(event.target.value)} placeholder="Efectivo contado" className="rounded-xl border border-indigo-200 bg-white px-4 py-3" />
                 <button type="button" disabled={busy || counted === ''} title={counted === '' ? 'Ingresá el efectivo contado para activar este botón.' : 'Guardar el conteo y cerrar el turno'} onClick={() => window.confirm('¿Cerrar el turno y guardar el arqueo?') && safeRun(async () => { await onClose(registerId, Number(counted)); setCounted(''); })} className="rounded-xl bg-indigo-700 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">Cerrar y guardar arqueo</button>
               </div>
+              {counted === '' && <p role="status" className="mt-3 text-sm font-semibold text-indigo-800">Ingresá el efectivo que contaste para habilitar el cierre.</p>}
             </div>
           </div>
         )}
