@@ -1,6 +1,6 @@
 import React from 'react';
 import { AppView } from '../types';
-import { ShieldCheck, ChevronRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 
 interface SidebarProps {
   currentView: AppView;
@@ -17,13 +17,13 @@ const Sidebar: React.FC<SidebarProps> = ({ currentView, onViewChange, items }) =
 
       <div className="p-6 flex items-center gap-4 border-b border-white/10 relative">
         <div
-          className="p-3 rounded-2xl text-white transform hover:rotate-12 hover:scale-110 transition-transform border-2 border-amber-200/80"
+          className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border-2 border-white p-1 transform hover:-rotate-3 hover:scale-110 transition-transform"
           style={{
-            background: 'linear-gradient(180deg, #ff8fab 0%, #fb567e 100%)',
-            boxShadow: '0 8px 18px rgba(251, 86, 126, 0.45), inset 0 4px 6px rgba(255,255,255,0.75)'
+            background: 'linear-gradient(145deg, #fff2b8 0%, #f4b532 100%)',
+            boxShadow: '0 8px 18px rgba(245, 158, 11, 0.4), inset 0 3px 5px rgba(255,255,255,0.9)'
           }}
         >
-          <ShieldCheck size={26} strokeWidth={2.5} />
+          <img src="/LUXEKIOSKO-PRO-ENTERPRISE/page-icons/luxekiosko-logo.png" alt="Logo LuxeKiosko" className="block h-full w-full rounded-xl object-contain" />
         </div>
         <div className="hidden md:block">
           <h1 className="pixar-logo-text font-extrabold text-2xl tracking-wide leading-none">LuxeKiosko</h1>
