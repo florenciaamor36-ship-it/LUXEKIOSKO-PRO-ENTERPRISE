@@ -511,3 +511,29 @@ svg {
     min-height: 560px;
   }
 }
+
+@media (min-width: 1024px) {
+  /* New/edit product: fit the whole form on screen on desktop without a nested scroll. */
+  .new-product-dialog {
+    max-height: min(620px, calc(100dvh - 24px));
+  }
+
+  .new-product-form {
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 700px) {
+  .new-product-dialog,
+  .new-product-form {
+    overflow: visible;
+  }
+}
+
+@media (min-width: 1024px) {
+  /* Keep the desktop navigation compact and avoid a separate sidebar scrollbar. */
+  .pixar-stage-bg > aside nav {
+    overflow-y: visible !important;
+  }
+}

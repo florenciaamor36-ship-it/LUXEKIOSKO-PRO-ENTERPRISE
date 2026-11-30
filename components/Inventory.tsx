@@ -207,68 +207,68 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
 
       {/* Modern Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-4 z-[100] animate-in fade-in duration-300">
-          <div className="bg-white rounded-[2.5rem] w-full max-w-2xl shadow-2xl overflow-hidden border border-slate-200/50 animate-in zoom-in-95 duration-300">
-            <div className="p-8 border-b border-slate-100 flex justify-between items-center bg-slate-50/50">
+        <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center p-3 z-[100] animate-in fade-in duration-300">
+          <div className="new-product-dialog bg-white rounded-3xl w-full max-w-3xl max-h-[calc(100dvh-24px)] shadow-2xl overflow-hidden border border-slate-200/50 animate-in zoom-in-95 duration-300 flex flex-col">
+            <div className="px-5 py-3 border-b border-slate-100 flex justify-between items-center bg-slate-50/50 shrink-0">
               <div>
-                <h2 className="text-2xl font-black text-slate-900 tracking-tight">
+                <h2 className="text-xl font-black text-slate-900 tracking-tight">
                   {editingProduct ? 'Editar Producto' : 'Añadir al Catálogo'}
                 </h2>
-                <p className="text-slate-500 text-sm font-medium">Completa los detalles maestros del producto</p>
+                <p className="text-slate-500 text-xs font-medium">Completá los datos del producto</p>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="p-3 text-slate-400 hover:text-slate-600 hover:bg-white rounded-2xl transition-all border border-slate-100">
+              <button type="button" onClick={() => setIsModalOpen(false)} aria-label="Cerrar" className="p-2 text-slate-400 hover:text-slate-600 hover:bg-white rounded-xl transition-all border border-slate-100">
                 <X size={20} strokeWidth={3} />
               </button>
             </div>
-            <form onSubmit={handleSubmit} className="p-10 space-y-8">
-              <div className="grid grid-cols-2 gap-x-8 gap-y-6">
-                <div className="col-span-2">
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Descripción del Producto</label>
+            <form onSubmit={handleSubmit} className="new-product-form min-h-0 overflow-y-auto p-5 space-y-4">
+              <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-3">
+                <div className="col-span-2 lg:col-span-3">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">Descripción del Producto</label>
                   <input 
                     name="name" 
                     defaultValue={editingProduct?.name} 
                     required 
                     autoFocus
-                    className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" 
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" 
                   />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Costo Unitario</label>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">Costo Unitario</label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
-                    <input name="cost" type="number" step="0.01" defaultValue={editingProduct?.cost} required className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-8 pr-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
+                    <input name="cost" type="number" step="0.01" defaultValue={editingProduct?.cost} required className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-4 py-2.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Precio de Venta</label>
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">Precio de Venta</label>
                   <div className="relative">
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold">$</span>
-                    <input name="price" type="number" step="0.01" defaultValue={editingProduct?.price} required className="w-full bg-slate-50 border border-slate-200 rounded-2xl pl-8 pr-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
+                    <input name="price" type="number" step="0.01" defaultValue={editingProduct?.price} required className="w-full bg-slate-50 border border-slate-200 rounded-xl pl-8 pr-4 py-2.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">{editingProduct ? 'Stock actual' : 'Stock inicial'}</label>
-                  <input name="stock" type="number" min="0" defaultValue={editingProduct?.stock} required disabled={Boolean(editingProduct)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold disabled:text-slate-500 disabled:cursor-not-allowed" />
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">{editingProduct ? 'Stock actual' : 'Stock inicial'}</label>
+                  <input name="stock" type="number" min="0" defaultValue={editingProduct?.stock} required disabled={Boolean(editingProduct)} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold disabled:text-slate-500 disabled:cursor-not-allowed" />
                   {editingProduct && <p className="text-[10px] text-slate-500 mt-1">Usá “Ajustar stock” para registrar cantidad y motivo.</p>}
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Mínimo Crítico</label>
-                  <input name="minStock" type="number" defaultValue={editingProduct?.minStock} required className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">Mínimo Crítico</label>
+                  <input name="minStock" type="number" defaultValue={editingProduct?.minStock} required className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Categoría</label>
-                  <select name="category" defaultValue={editingProduct?.category} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold appearance-none">
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">Categoría</label>
+                  <select name="category" defaultValue={editingProduct?.category} className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold appearance-none">
                     {INITIAL_CATEGORIES.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">SKU / Código Barras</label>
-                  <input name="barcode" defaultValue={editingProduct?.barcode} required className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
+                  <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1 ml-1">SKU / Código Barras</label>
+                  <input name="barcode" defaultValue={editingProduct?.barcode} required className="w-full bg-slate-50 border border-slate-200 rounded-xl px-4 py-2.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold" />
                 </div>
               </div>
-              <div className="flex gap-4 pt-6">
-                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-4 rounded-2xl font-extrabold transition-all">Cancelar</button>
-                <button type="submit" className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-4 rounded-2xl font-extrabold shadow-xl shadow-indigo-200 transition-all active:scale-95">
+              <div className="flex gap-3 pt-1">
+                <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-700 py-2.5 rounded-xl font-extrabold transition-all">Cancelar</button>
+                <button type="submit" className="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white py-2.5 rounded-xl font-extrabold shadow-xl shadow-indigo-200 transition-all active:scale-95">
                   {editingProduct ? 'Guardar Cambios' : 'Registrar Producto'}
                 </button>
               </div>
