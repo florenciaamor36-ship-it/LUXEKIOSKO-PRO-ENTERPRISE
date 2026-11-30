@@ -120,13 +120,15 @@ const POS: React.FC<POSProps> = ({
   );
   const cashIsEnough = cashPaymentAmount === 0 || (Number.isFinite(cashReceivedAmount) && cashReceivedAmount >= cashPaymentAmount);
 
-  const getSelectedPayments = (): SalePayment[] => paymentMethod === 'mixed'
-    ? [
-        { method: 'cash', amount: roundMoney(splitCashAmount) },
-        { method: 'card', amount: splitCardAmount },
-        { method: 'transfer', amount: roundMoney(splitTransferAmount) },
-      ].filter(payment => payment.amount > 0)
-    : [{ method: paymentMethod as SalePayment['method'], amount: total }];
+  const getSelectedPayments = (): SalePayment[] => {
+    if (paymentMethod !== 'mixed') return [{ method: paymentMethod as SalePayment['method'], amount: total }];
+    const payments: SalePayment[] = [
+      { method: 'cash', amount: roundMoney(splitCashAmount) },
+      { method: 'card', amount: splitCardAmount },
+      { method: 'transfer', amount: roundMoney(splitTransferAmount) },
+    ];
+    return payments.filter(payment => payment.amount > 0);
+  };
 
   const handleFinishSale = async () => {
     if (cart.length === 0 || processingSale) return;
