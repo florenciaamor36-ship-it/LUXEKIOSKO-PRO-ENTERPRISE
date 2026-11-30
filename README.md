@@ -57,6 +57,6 @@ Las pruebas cubren migración, precio actual, venta transaccional, falta de stoc
 
 A pedido de la usuaria, se eliminó de esta copia la función de consultor IA, el menú asociado y el código de conexión a Gemini. El POS no necesita Gemini para vender ni administrar el inventario.
 
-La hoja Tailwind y la tipografía todavía se cargan desde CDNs externos como en el prototipo original; el build no es completamente autónomo sin internet. El empaquetado local de estilos queda para una etapa posterior.
+Tailwind, sus animaciones y los estilos se empaquetan con el build, sin descargar CSS desde un CDN al abrir la app. Se usa una pila de fuentes del sistema en lugar de Google Fonts para no depender de red para la tipografía. Esto elimina esas dependencias externas de presentación, pero la app aún requiere que el navegador pueda cargar la propia aplicación y no constituye una validación de operación offline completa.
 
 No se declara licencia de redistribución en el repositorio original. Este archivo no concede derechos adicionales sobre el código. Si se va a distribuir la copia, primero hay que definir la licencia y conservar avisos de terceros.
