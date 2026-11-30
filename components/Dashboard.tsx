@@ -42,7 +42,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         <StatCard 
           title="Ventas netas del día" 
           value={formatARS(totalRevenue)}
-          icon={<img src="/LUXEKIOSKO-PRO-ENTERPRISE/dashboard-icons/sales-wallet.svg" alt="Ventas" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon="sales" 
           bgColor="bg-emerald-50" 
         />
         <StatCard 
@@ -50,20 +50,20 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
           value={lowStockProducts.length.toString()} 
           trend="Acción requerida"
           isPositive={lowStockProducts.length === 0}
-          icon={<img src="/LUXEKIOSKO-PRO-ENTERPRISE/dashboard-icons/stock-alert.svg" alt="Alerta de stock crítico" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon="alert" 
           bgColor="bg-rose-50" 
           alert={lowStockProducts.length > 0}
         />
         <StatCard 
           title="Cajas configuradas" 
           value={registers.length.toString()} 
-          icon={<img src="/LUXEKIOSKO-PRO-ENTERPRISE/dashboard-icons/registers.svg" alt="Cajas configuradas" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon="registers" 
           bgColor="bg-indigo-50" 
         />
         <StatCard 
           title="Productos cargados" 
           value={products.length.toString()} 
-          icon={<img src="/LUXEKIOSKO-PRO-ENTERPRISE/dashboard-icons/products.svg" alt="Productos cargados" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon="products" 
           bgColor="bg-amber-50" 
         />
       </div>
@@ -150,7 +150,7 @@ interface StatCardProps {
   value: string;
   trend?: string;
   isPositive?: boolean;
-  icon: React.ReactNode;
+  icon: "sales" | "alert" | "registers" | "products";
   bgColor: string;
   alert?: boolean;
 }
@@ -158,8 +158,8 @@ interface StatCardProps {
 const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive = true, icon, bgColor, alert }) => (
   <div className={`interactive-card p-6 rounded-[2rem] bg-white border ${alert ? 'border-rose-200' : 'border-slate-200/60'} shadow-sm relative group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300`}>
     <div className="flex justify-between items-start mb-6">
-      <div className="h-[88px] w-[88px] shrink-0">
-        {icon}
+      <div className={`flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-[1.5rem] border-2 border-white p-2 shadow-lg ${bgColor}`} style={{ boxShadow: "0 8px 16px rgba(30,27,75,0.18), inset 0 3px 5px rgba(255,255,255,0.85)" }}>
+        <DashboardIcon type={icon} />
       </div>
       {trend && (
         <div className={`flex items-center gap-1 text-[11px] font-bold px-2 py-1 rounded-lg ${isPositive ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50'}`}>
@@ -172,5 +172,26 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive = t
     <p className="text-3xl font-black text-slate-900 tracking-tight">{value}</p>
   </div>
 );
+
+
+const DashboardIcon: React.FC<{ type: "sales" | "alert" | "registers" | "products" }> = ({ type }) => {
+  const common = { width: 72, height: 72, viewBox: "0 0 160 160", role: "img" as const, style: { display: "block", width: "100%", height: "100%", overflow: "visible" as const } };
+  if (type === "sales") return <svg {...common} aria-label="Ventas">
+    <defs><linearGradient id="salesGreen" x1="36" y1="55" x2="130" y2="140" gradientUnits="userSpaceOnUse"><stop stopColor="#72F0B4"/><stop offset=".5" stopColor="#20BD82"/><stop offset="1" stopColor="#087657"/></linearGradient><linearGradient id="salesGold" x1="103" y1="86" x2="130" y2="116" gradientUnits="userSpaceOnUse"><stop stopColor="#FFF2A8"/><stop offset="1" stopColor="#E6951C"/></linearGradient></defs>
+    <g strokeLinejoin="round"><path d="M47 48c0-6 4-10 10-10h65c5 0 9 4 9 10v40H47V48Z" fill="#137B5D" stroke="#075C47" strokeWidth="4"/><path d="M57 48h16v31H57zM79 40h16v39H79zM101 45h16v34h-16z" fill="#B5EC78" stroke="#398849" strokeWidth="3"/><path d="M35 78c0-8 6-14 14-14h70c9 0 16 7 16 16v43c0 9-7 16-16 16H51c-9 0-16-7-16-16V78Z" fill="url(#salesGreen)" stroke="#087656" strokeWidth="4"/><path d="M38 81c4-8 10-12 19-12h61c6 0 11 2 14 7" stroke="#E5FFF0" strokeWidth="4" strokeLinecap="round" opacity=".8"/><path d="M119 88h15v30h-15c-8 0-14-6-14-15s6-15 14-15Z" fill="#087656" stroke="#075B47" strokeWidth="3"/><circle cx="120" cy="103" r="7" fill="url(#salesGold)" stroke="#B66C16" strokeWidth="2"/><path d="M49 128c15 6 55 6 70 0" stroke="#C9FFE3" strokeWidth="3" strokeLinecap="round" opacity=".75"/></g>
+  </svg>;
+  if (type === "alert") return <svg {...common} aria-label="Alerta de stock crítico">
+    <defs><linearGradient id="alertPink" x1="44" y1="33" x2="119" y2="132" gradientUnits="userSpaceOnUse"><stop stopColor="#FFB8C5"/><stop offset=".5" stopColor="#F45C83"/><stop offset="1" stopColor="#C92555"/></linearGradient><linearGradient id="alertMark" x1="78" y1="55" x2="88" y2="109" gradientUnits="userSpaceOnUse"><stop stopColor="#FFF"/><stop offset="1" stopColor="#FFE6A0"/></linearGradient></defs>
+    <path d="M69 31c5-9 17-9 22 0l48 81c6 10-1 23-13 23H34c-12 0-19-13-13-23l48-81Z" fill="url(#alertPink)" stroke="#B9214C" strokeWidth="5" strokeLinejoin="round"/><path d="M76 39c3-5 9-5 12 0l39 66c4 7 0 15-9 15H43c-9 0-13-8-9-15l42-66Z" fill="#FFCDD7" opacity=".55"/><path d="M74 56c0-5 3-8 7-8s7 3 7 8v35c0 5-3 8-7 8s-7-3-7-8V56Z" fill="url(#alertMark)" stroke="#C64065" strokeWidth="2"/><circle cx="81" cy="112" r="8" fill="url(#alertMark)" stroke="#C64065" strokeWidth="2"/><path d="M45 107 72 59" stroke="#FFF" strokeWidth="4" strokeLinecap="round" opacity=".65"/>
+  </svg>;
+  if (type === "registers") return <svg {...common} aria-label="Cajas">
+    <defs><linearGradient id="registerBlue" x1="34" y1="23" x2="126" y2="98" gradientUnits="userSpaceOnUse"><stop stopColor="#9DEEFF"/><stop offset=".45" stopColor="#47B7F2"/><stop offset="1" stopColor="#245FC4"/></linearGradient><linearGradient id="registerScreen" x1="49" y1="38" x2="111" y2="80" gradientUnits="userSpaceOnUse"><stop stopColor="#D5FAFF"/><stop offset="1" stopColor="#55C9F1"/></linearGradient><linearGradient id="registerBase" x1="31" y1="114" x2="128" y2="145" gradientUnits="userSpaceOnUse"><stop stopColor="#79D6FF"/><stop offset="1" stopColor="#245EB8"/></linearGradient></defs>
+    <g strokeLinejoin="round"><path d="M34 31c0-8 6-14 14-14h69c8 0 14 6 14 14v51c0 8-6 14-14 14H48c-8 0-14-6-14-14V31Z" fill="url(#registerBlue)" stroke="#1D55A4" strokeWidth="5"/><path d="M44 31c0-3 2-5 5-5h66c3 0 5 2 5 5v43H44V31Z" fill="url(#registerScreen)" stroke="#D6FAFF" strokeWidth="2"/><path d="M50 34c16-7 39-7 56-3" stroke="#FFF" strokeWidth="4" strokeLinecap="round" opacity=".75"/><path d="M54 66V56h9v10m7 0V50h9v16m7 0V44h9v22m7 0V39h9v27" stroke="#347EC7" strokeWidth="5" strokeLinecap="round"/><path d="M67 96h29v17H67z" fill="#A8DDF6" stroke="#467EA8" strokeWidth="3"/><path d="M59 114c0-3 2-5 5-5h36c4 0 6 2 6 5v8H59v-8Z" fill="#D4F3FF" stroke="#467EA8" strokeWidth="3"/><path d="M29 122c0-6 4-10 10-10h79c6 0 10 4 10 10v9c0 6-4 10-10 10H39c-6 0-10-4-10-10v-9Z" fill="url(#registerBase)" stroke="#1D4F9A" strokeWidth="4"/><path d="M42 120h72" stroke="#E9FBFF" strokeWidth="4" strokeLinecap="round" opacity=".75"/></g><path d="M130 43v12m-6-6h12" stroke="#FFE274" strokeWidth="3" strokeLinecap="round"/>
+  </svg>;
+  return <svg {...common} aria-label="Productos">
+    <defs><linearGradient id="boxFront" x1="38" y1="68" x2="106" y2="136" gradientUnits="userSpaceOnUse"><stop stopColor="#FFF0A7"/><stop offset=".5" stopColor="#FFC548"/><stop offset="1" stopColor="#DD851C"/></linearGradient><linearGradient id="boxSide" x1="103" y1="65" x2="139" y2="128" gradientUnits="userSpaceOnUse"><stop stopColor="#F9B445"/><stop offset="1" stopColor="#BB6717"/></linearGradient><linearGradient id="boxTop" x1="41" y1="45" x2="124" y2="91" gradientUnits="userSpaceOnUse"><stop stopColor="#FFF8CE"/><stop offset="1" stopColor="#F8BB42"/></linearGradient></defs>
+    <g strokeLinejoin="round"><path d="m34 64 48-28 49 28v61c0 6-4 10-10 10H44c-6 0-10-4-10-10V64Z" fill="url(#boxFront)" stroke="#B96D18" strokeWidth="4"/><path d="m82 36 49 28v61c0 6-4 10-10 10H82V36Z" fill="url(#boxSide)" stroke="#A85B12" strokeWidth="4"/><path d="m34 64 48-28 49 28-49 28-48-28Z" fill="url(#boxTop)" stroke="#C78320" strokeWidth="4"/><path d="M75 44v82c0 5 3 8 7 9V36l-7 8Z" fill="#FFE477" stroke="#C78320" strokeWidth="2"/><path d="M43 70v49c0 4 2 6 6 6h18" stroke="#FFF8D8" strokeWidth="4" strokeLinecap="round" opacity=".8"/><path d="m95 53 8-5 8 5v9l-8 5-8-5v-9Z" fill="#FFF4BC" stroke="#C78320" strokeWidth="2"/><path d="M99 57h8m-4-4v8" stroke="#E39A27" strokeWidth="2" strokeLinecap="round"/></g><path d="M129 20l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" fill="#FFDA68" stroke="#E8A42C" strokeWidth="2" strokeLinejoin="round"/>
+  </svg>;
+};
 
 export default Dashboard;
