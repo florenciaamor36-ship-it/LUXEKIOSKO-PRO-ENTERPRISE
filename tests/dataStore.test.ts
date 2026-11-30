@@ -165,11 +165,8 @@ describe('IndexedDB del POS', () => {
     expect(restored.cashOperations).toHaveLength(7);
     expect(restored.cashSessions[0].difference).toBe(-2);
     expect(restored.supplierPayments).toHaveLength(3);
-  });
 
-  it('registra cobros divididos y distribuye las devoluciones entre efectivo y medios externos', async () => {
-    const store = await import('../services/dataStore');
-    await store.loadKioskData();
+    // Abre un segundo turno tras restaurar, para cubrir cobros mixtos sin reabrir IndexedDB.
     await store.openCashSession('r1', 50);
 
     const sale = await store.commitSale('r1', [{
@@ -224,6 +221,6 @@ describe('IndexedDB del POS', () => {
     data = await store.loadKioskData();
     const restoredMixed = data.sales.find(item => item.id === sale.id)!;
     expect(restoredMixed.paymentBreakdown).toHaveLength(3);
-    expect(data.saleReturns[0].externalRefundAmount).toBe(150);
+    expect(data.saleReturns.find(record => record.saleId === sale.id)?.externalRefundAmount).toBe(150);
   });
 });
