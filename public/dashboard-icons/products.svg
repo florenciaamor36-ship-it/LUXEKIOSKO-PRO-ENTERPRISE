@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+ <defs>
+  <linearGradient id="front" x1="48" y1="70" x2="113" y2="137" gradientUnits="userSpaceOnUse"><stop stop-color="#FFE690"/><stop offset=".5" stop-color="#FFC545"/><stop offset="1" stop-color="#E89922"/></linearGradient>
+  <linearGradient id="side" x1="104" y1="67" x2="137" y2="124" gradientUnits="userSpaceOnUse"><stop stop-color="#F7B23E"/><stop offset="1" stop-color="#C97118"/></linearGradient>
+  <linearGradient id="top" x1="45" y1="49" x2="124" y2="87" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF4BB"/><stop offset=".55" stop-color="#FFD566"/><stop offset="1" stop-color="#F3A82B"/></linearGradient>
+  <linearGradient id="tape" x1="79" y1="50" x2="93" y2="136" gradientUnits="userSpaceOnUse"><stop stop-color="#FFEE9C"/><stop offset="1" stop-color="#F6A91C"/></linearGradient>
+  <filter id="shadow" x="13" y="17" width="139" height="139" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="6"/><feComponentTransfer><feFuncA type="linear" slope=".23"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <g filter="url(#shadow)" stroke-linejoin="round">
+  <path d="m35 64 48-27 48 27v62c0 5-4 9-9 9H44c-5 0-9-4-9-9V64Z" fill="url(#front)" stroke="#C47A20" stroke-width="4"/>
+  <path d="m83 37 48 27v62c0 5-4 9-9 9H83V37Z" fill="url(#side)" stroke="#B56518" stroke-width="4"/>
+  <path d="m35 64 48-27 48 27-48 28-48-28Z" fill="url(#top)" stroke="#D28A24" stroke-width="4"/>
+  <path d="m76 43 14-8 47 27-14 9-47-28Z" fill="#FFE37A" stroke="#D28A24" stroke-width="3"/>
+  <path d="M75 44v82c0 5 4 9 8 9V37l-8 7Z" fill="url(#tape)" stroke="#D18A20" stroke-width="2"/>
+  <path d="M43 69v52c0 3 2 5 5 5h20" stroke="#FFF3C2" stroke-width="4" stroke-linecap="round" opacity=".75"/>
+  <path d="M93 55v-8l10-6 8 5v9l-9 6-9-6Z" fill="#FFF1B0" stroke="#CB7D1D" stroke-width="2"/>
+  <path d="M98 50h7M101.5 47v7" stroke="#E39A27" stroke-width="2" stroke-linecap="round"/>
+ </g>
+ <path d="M126 25l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7Z" fill="#FFDB65" stroke="#E9A52E" stroke-width="2" stroke-linejoin="round"/>
+</svg>

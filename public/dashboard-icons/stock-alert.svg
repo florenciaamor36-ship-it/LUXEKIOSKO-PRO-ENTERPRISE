@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+ <defs>
+  <linearGradient id="base" x1="45" y1="35" x2="120" y2="134" gradientUnits="userSpaceOnUse"><stop stop-color="#FFB2C0"/><stop offset=".48" stop-color="#FA6688"/><stop offset="1" stop-color="#D9285E"/></linearGradient>
+  <linearGradient id="face" x1="57" y1="48" x2="112" y2="116" gradientUnits="userSpaceOnUse"><stop stop-color="#FFDFE5"/><stop offset="1" stop-color="#F45B80"/></linearGradient>
+  <linearGradient id="mark" x1="78" y1="59" x2="88" y2="103" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF"/><stop offset="1" stop-color="#FFE4A1"/></linearGradient>
+  <filter id="shadow" x="16" y="15" width="128" height="134" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="6"/><feComponentTransfer><feFuncA type="linear" slope=".23"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <g filter="url(#shadow)">
+  <path d="M80 25c7 0 13 4 17 10l42 72c9 15-2 34-19 34H40c-17 0-28-19-19-34l42-72c4-6 10-10 17-10Z" fill="url(#base)" stroke="#BD2451" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M79 35c5 0 9 2 12 7l37 65c6 11-1 24-14 24H46c-13 0-20-13-14-24l37-65c2-5 6-7 10-7Z" fill="url(#face)" opacity=".88"/>
+  <path d="M74 55c0-4 3-7 7-7s7 3 7 7v37c0 4-3 7-7 7s-7-3-7-7V55Z" fill="url(#mark)" stroke="#C83D65" stroke-width="2"/>
+  <circle cx="81" cy="111" r="9" fill="url(#mark)" stroke="#C83D65" stroke-width="2"/>
+  <path d="M45 112 70 67M91 39c5 2 7 5 10 10l26 44" stroke="#FFF" stroke-width="4" stroke-linecap="round" opacity=".62"/>
+  <path d="M54 126h55" stroke="#A81E49" stroke-width="3" stroke-linecap="round" opacity=".35"/>
+ </g>
+ <path d="M26 39l4 9 9 4-9 4-4 9-4-9-9-4 9-4 4-9ZM130 25l3 6 6 3-6 3-3 6-3-6-6-3 6-3 3-6Z" fill="#FFE58D" stroke="#F2B13B" stroke-width="2" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" fill="none">
+ <defs>
+  <linearGradient id="body" x1="37" y1="55" x2="126" y2="139" gradientUnits="userSpaceOnUse"><stop stop-color="#75F2B8"/><stop offset=".48" stop-color="#20BE83"/><stop offset="1" stop-color="#07815F"/></linearGradient>
+  <linearGradient id="flap" x1="39" y1="73" x2="134" y2="112" gradientUnits="userSpaceOnUse"><stop stop-color="#47DDA0"/><stop offset="1" stop-color="#0B9C71"/></linearGradient>
+  <linearGradient id="bill" x1="63" y1="28" x2="122" y2="69" gradientUnits="userSpaceOnUse"><stop stop-color="#B9F676"/><stop offset="1" stop-color="#46BC56"/></linearGradient>
+  <linearGradient id="gold" x1="99" y1="67" x2="130" y2="98" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF1A4"/><stop offset=".5" stop-color="#FFCB4D"/><stop offset="1" stop-color="#E38D19"/></linearGradient>
+  <filter id="shadow" x="15" y="14" width="137" height="143" color-interpolation-filters="sRGB"><feGaussianBlur in="SourceAlpha" stdDeviation="5"/><feOffset dy="6"/><feComponentTransfer><feFuncA type="linear" slope=".24"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+ </defs>
+ <g filter="url(#shadow)" stroke-linejoin="round">
+  <path d="M46 48c0-5 4-9 9-9h66c5 0 9 4 9 9v54H46V48Z" fill="#188D64" stroke="#086D52" stroke-width="3"/>
+  <path d="M54 45c0-4 3-7 7-7h11v44H54V45Z" fill="url(#bill)" stroke="#328B4D" stroke-width="2"/>
+  <path d="M74 34c0-4 3-7 7-7h12v55H74V34Z" fill="url(#bill)" stroke="#328B4D" stroke-width="2"/>
+  <path d="M96 39c0-4 3-7 7-7h12v50H96V39Z" fill="url(#bill)" stroke="#328B4D" stroke-width="2"/>
+  <path d="M104 51c0-4 3-7 7-7h11v38h-18V51Z" fill="url(#bill)" stroke="#328B4D" stroke-width="2"/>
+  <path d="M37 76c0-7 6-13 13-13h69c8 0 15 7 15 15v47c0 9-7 16-16 16H53c-9 0-16-7-16-16V76Z" fill="url(#body)" stroke="#087A5A" stroke-width="4"/>
+  <path d="M39 78c0-7 6-13 13-13h66c8 0 15 7 15 15v18H52c-8 0-13 5-13 12V78Z" fill="url(#flap)" stroke="#087A5A" stroke-width="3"/>
+  <path d="M39 82c4-8 10-12 19-12h62c5 0 9 2 12 5" stroke="#D0FFE8" stroke-width="4" stroke-linecap="round" opacity=".76"/>
+  <path d="M119 87h14v31h-14c-8 0-14-6-14-14s6-17 14-17Z" fill="#087B60" stroke="#05694F" stroke-width="3"/>
+  <circle cx="119" cy="103" r="7" fill="url(#gold)" stroke="#B96F16" stroke-width="2"/>
+  <path d="M48 129c13 7 57 8 72 1" stroke="#B8F8DA" stroke-width="3" stroke-linecap="round" opacity=".75"/>
+ </g>
+ <path d="M49 78c8-7 17-8 27-7" stroke="#FFF" stroke-width="3" stroke-linecap="round" opacity=".48"/>
+</svg>

@@ -42,7 +42,7 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         <StatCard 
           title="Ventas netas del día" 
           value={formatARS(totalRevenue)}
-          icon={<img src="./dashboard-icons/sales-wallet-green.png" alt="Ventas" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon={<img src="./dashboard-icons/sales-wallet.svg" alt="Ventas" className="h-full w-full object-contain drop-shadow-md" />} 
           bgColor="bg-emerald-50" 
         />
         <StatCard 
@@ -50,20 +50,20 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
           value={lowStockProducts.length.toString()} 
           trend="Acción requerida"
           isPositive={lowStockProducts.length === 0}
-          icon={<img src="./dashboard-icons/stock-alert-pink.png" alt="Alerta de stock crítico" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon={<img src="./dashboard-icons/stock-alert.svg" alt="Alerta de stock crítico" className="h-full w-full object-contain drop-shadow-md" />} 
           bgColor="bg-rose-50" 
           alert={lowStockProducts.length > 0}
         />
         <StatCard 
           title="Cajas configuradas" 
           value={registers.length.toString()} 
-          icon={<img src="./dashboard-icons/registers-blue.png" alt="Cajas configuradas" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon={<img src="./dashboard-icons/registers.svg" alt="Cajas configuradas" className="h-full w-full object-contain drop-shadow-md" />} 
           bgColor="bg-indigo-50" 
         />
         <StatCard 
           title="Productos cargados" 
           value={products.length.toString()} 
-          icon={<img src="./dashboard-icons/products-gold.png" alt="Productos cargados" className="h-full w-full object-contain drop-shadow-md" />} 
+          icon={<img src="./dashboard-icons/products.svg" alt="Productos cargados" className="h-full w-full object-contain drop-shadow-md" />} 
           bgColor="bg-amber-50" 
         />
       </div>
