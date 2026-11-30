@@ -268,8 +268,9 @@ const POS: React.FC<POSProps> = ({
           )}
         </section>
 
-        {/* Full-width, primary checkout summary */}
-        <section className="flex min-h-[330px] flex-1 flex-col overflow-hidden rounded-2xl border-2 border-indigo-100 bg-white shadow-md" aria-label="Resumen de compra">
+        <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(340px,400px)]">
+        {/* Customer's itemized purchase list on the left */}
+        <section className="flex min-h-[420px] flex-col overflow-hidden rounded-2xl border-2 border-indigo-100 bg-white shadow-md lg:min-h-0" aria-label="Resumen de compra">
           <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50 px-4 py-3 md:px-6">
             <div><h3 className="text-lg font-black text-slate-900 md:text-xl">Resumen de compra</h3><p className="text-xs text-slate-500">Productos que lleva el cliente</p></div>
             <span className="rounded-full bg-indigo-100 px-3 py-1.5 text-xs font-black text-indigo-800">{cart.reduce((sum, item) => sum + item.quantity, 0)} artículos</span>
@@ -303,9 +304,10 @@ const POS: React.FC<POSProps> = ({
           </div>
         </section>
 
-        {/* Payment controls and total stay visible below the order */}
-        <section className="rounded-2xl border border-slate-200 bg-white p-3 shadow-sm md:p-4" aria-label="Cobro de la compra">
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {/* All payment controls on the right */}
+        <section className="flex flex-col rounded-2xl border border-slate-200 bg-white p-3 shadow-sm md:p-4" aria-label="Cobro de la compra">
+          <h3 className="mb-3 text-lg font-black text-slate-900">Cobro</h3>
+          <div className="grid grid-cols-2 gap-2">
             {[
               { id: 'cash', label: 'Efectivo', icon: <Banknote size={18} /> },
               { id: 'card', label: 'Tarjeta', icon: <CreditCard size={18} /> },
@@ -319,12 +321,12 @@ const POS: React.FC<POSProps> = ({
           </div>
 
           {paymentMethod === 'mixed' && (
-            <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-3 sm:grid-cols-3">
+            <div className="mt-3 grid grid-cols-1 gap-2 rounded-xl border border-indigo-100 bg-indigo-50 p-3">
               <label className="text-xs font-bold text-slate-700">Efectivo aplicado<input aria-label="Importe pagado en efectivo" type="number" min="0" step="0.01" inputMode="decimal" value={splitCash} onChange={event => setSplitCash(event.target.value)} className="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" /></label>
               <label className="text-xs font-bold text-slate-700">Transferencia aplicada<input aria-label="Importe pagado por transferencia" type="number" min="0" step="0.01" inputMode="decimal" value={splitTransfer} onChange={event => setSplitTransfer(event.target.value)} className="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-2 text-sm font-bold" /></label>
               <div className="flex items-center justify-between rounded-lg bg-white px-3 py-2 text-xs font-bold text-slate-700"><span>Tarjeta (resto)</span><span>{formatARS(Math.max(0, splitCardAmount))}</span></div>
-              {!splitIsBalanced && <p role="alert" className="text-xs font-bold text-rose-700 sm:col-span-3">Los importes en efectivo y transferencia no pueden superar el total.</p>}
-              <p className="text-[10px] text-slate-600 sm:col-span-3">El POS registra los importes; no verifica pagos con tarjeta ni transferencias.</p>
+              {!splitIsBalanced && <p role="alert" className="text-xs font-bold text-rose-700">Los importes en efectivo y transferencia no pueden superar el total.</p>}
+              <p className="text-[10px] text-slate-600">El POS registra los importes; no verifica pagos con tarjeta ni transferencias.</p>
             </div>
           )}
 
@@ -335,13 +337,15 @@ const POS: React.FC<POSProps> = ({
             </div>
           )}
 
-          <div className="mt-3 flex flex-col gap-3 border-t border-slate-100 pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-auto flex flex-col gap-3 border-t border-slate-100 pt-4">
             <div><p className="text-xs font-black uppercase tracking-widest text-slate-500">Total a cobrar</p><p className="text-3xl font-black tracking-tight text-indigo-700 md:text-4xl">{formatARS(total)}</p></div>
-            <button type="button" onClick={handleFinishSale} disabled={cart.length === 0 || processingSale || !cashIsEnough || !splitIsBalanced} className="flex min-h-14 w-full items-center justify-center gap-3 rounded-xl bg-slate-900 px-6 py-4 text-base font-black text-white shadow-lg transition hover:bg-slate-800 disabled:bg-slate-200 disabled:text-slate-400 sm:w-auto md:min-w-80 md:text-lg">
-              {processingSale ? 'REGISTRANDO VENTA…' : 'COBRAR Y GENERAR TICKET'}<Zap size={20} className="fill-indigo-400 text-indigo-400" />
+            <button type="button" onClick={handleFinishSale} disabled={cart.length === 0 || processingSale || !cashIsEnough || !splitIsBalanced} className="flex min-h-16 w-full items-center justify-center gap-3 rounded-xl bg-emerald-600 px-4 py-4 text-lg font-black text-white shadow-lg transition hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 md:text-xl">
+              {processingSale ? 'REGISTRANDO COBRO…' : 'COBRAR'}<Zap size={21} className="fill-emerald-200 text-emerald-200" />
             </button>
+            <p className="text-center text-xs text-slate-500">Imprimir el ticket es opcional. Podés cobrar y continuar sin imprimirlo.</p>
           </div>
         </section>
+        </div>
       </div>
 
 
@@ -363,7 +367,7 @@ const POS: React.FC<POSProps> = ({
                 <CheckCircle2 size={40} strokeWidth={3} />
               </div>
               <h2 className="text-2xl font-black text-white">Venta Exitosa</h2>
-              <p className="text-slate-400">El ticket ha sido generado correctamente</p>
+              <p className="text-slate-300">Venta registrada. Podés imprimir el comprobante o seguir sin ticket.</p>
             </div>
 
             {/* Thermal Ticket Container */}
@@ -428,7 +432,7 @@ const POS: React.FC<POSProps> = ({
                 onClick={printTicket}
                 className="flex-1 rounded-2xl bg-white py-4 font-black text-slate-900 transition-all hover:bg-slate-100"
               >
-                <span className="inline-flex items-center justify-center gap-2"><Printer size={20} /> Imprimir ticket</span>
+                <span className="inline-flex items-center justify-center gap-2"><Printer size={20} /> Imprimir ticket (opcional)</span>
               </button>
               <button
                 type="button"
