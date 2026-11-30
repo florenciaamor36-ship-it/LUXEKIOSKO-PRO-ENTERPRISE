@@ -43,7 +43,7 @@ Desde el historial se pueden devolver productos/cantidades restantes de una vent
 
 ## Caja y arqueos
 
-Cada caja permite abrir un turno con fondo inicial contado, registrar ingresos/egresos con motivo y cerrar con un conteo físico. El sistema conserva esperado, contado y diferencia; no oculta ni corrige diferencias. El egreso no puede superar el efectivo esperado. Las ventas en efectivo requieren un turno abierto; anulaciones en efectivo también quedan como egreso del turno activo. Son datos locales y no hay usuario/permisos ni operación multi-equipo.
+Cada caja permite abrir un turno con fondo inicial contado, registrar ingresos/egresos con motivo y cerrar con un conteo físico. El sistema conserva esperado, contado y diferencia; no oculta ni corrige diferencias. El egreso no puede superar el efectivo esperado. Las ventas en efectivo requieren un turno abierto; anulaciones en efectivo también quedan como egreso del turno activo. Al terminar una venta, la pantalla conserva seleccionada la misma caja para seguir atendiendo; se cambia con la flecha de volver a cajas. En el POS no se muestran productos rápidos por defecto: se escanea o busca para mostrar coincidencias compactas, priorizando el resumen del carrito. El ticket muestra artículo, unidades, precio unitario, subtotal por producto, total, medios de pago, efectivo recibido y vuelto; es un comprobante interno, no fiscal. Son datos locales y no hay usuario/permisos ni operación multi-equipo.
 
 ## Persistencia local, cobro y copias
 
