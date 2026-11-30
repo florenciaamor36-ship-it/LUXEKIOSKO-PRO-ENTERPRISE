@@ -32,13 +32,13 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
   });
 
   return (
-    <div className="space-y-8 pb-10">
+    <div className="space-y-8 pb-10 lg:space-y-3 lg:pb-2">
       <header>
-        <div className="relative inline-block"><span className="pixar-sparkle" style={{ top: "-8px", right: "-18px" }} /><h1 className="text-3xl md:text-4xl font-extrabold text-indigo-950 tracking-tight">Panel de Control</h1></div>
-        <p className="text-slate-500 font-medium">Resumen de ventas netas, stock y cajas en este dispositivo</p>
+        <div className="relative inline-block"><span className="pixar-sparkle" style={{ top: "-8px", right: "-18px" }} /><h1 className="text-3xl md:text-4xl lg:text-2xl font-extrabold text-indigo-950 tracking-tight">Panel de Control</h1></div>
+        <p className="text-slate-500 font-medium lg:text-xs">Resumen de ventas netas, stock y cajas en este dispositivo</p>
       </header>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 stagger-children">
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 lg:gap-3 stagger-children">
         <StatCard 
           title="Ventas netas del día" 
           value={formatARS(totalRevenue)}
@@ -68,19 +68,19 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         />
       </div>
 
-      <section className="interactive-card bg-white p-6 md:p-8 rounded-[2rem] shadow-sm border border-slate-200/60">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5">
+      <section className="interactive-card bg-white p-6 md:p-8 lg:p-4 rounded-[2rem] shadow-sm border border-slate-200/60">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 lg:gap-3">
           <div className="flex items-start gap-4">
-            <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600"><Database size={22} /></div>
+            <div className="p-3 lg:p-2 rounded-2xl bg-indigo-50 text-indigo-600"><Database size={22} /></div>
             <div>
               <h2 className="font-extrabold text-slate-900">Datos locales y copias de seguridad</h2>
-              <p className="text-sm text-slate-500 mt-1">Guardados en este navegador con IndexedDB. No se sincronizan con otras computadoras.</p>
-              <p className="text-xs text-amber-700 mt-2">Descargá copias periódicas y guardalas en otro dispositivo. Restaurar reemplaza los datos actuales de este navegador.</p>
+              <p className="text-sm lg:text-xs text-slate-500 mt-1">Guardados en este navegador con IndexedDB. No se sincronizan con otras computadoras.</p>
+              <p className="text-xs lg:text-[11px] text-amber-700 mt-2 lg:mt-1">Descargá copias periódicas y guardalas en otro dispositivo. Restaurar reemplaza los datos actuales de este navegador.</p>
             </div>
           </div>
-          <div className="flex gap-3 shrink-0">
-            <button type="button" onClick={onExportBackup} className="interactive-button inline-flex items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-bold hover:bg-slate-700"><Download size={17} /> Descargar copia</button>
-            <button type="button" onClick={() => backupInput.current?.click()} className="interactive-button inline-flex items-center gap-2 px-4 py-3 rounded-xl border border-slate-200 text-slate-700 text-sm font-bold hover:bg-slate-50"><Upload size={17} /> Restaurar</button>
+          <div className="flex gap-3 lg:gap-2 shrink-0">
+            <button type="button" onClick={onExportBackup} className="interactive-button inline-flex items-center gap-2 px-4 py-3 lg:px-3 lg:py-2 rounded-xl bg-slate-900 text-white text-sm lg:text-xs font-bold hover:bg-slate-700"><Download size={17} /> Descargar copia</button>
+            <button type="button" onClick={() => backupInput.current?.click()} className="interactive-button inline-flex items-center gap-2 px-4 py-3 lg:px-3 lg:py-2 rounded-xl border border-slate-200 text-slate-700 text-sm lg:text-xs font-bold hover:bg-slate-50"><Upload size={17} /> Restaurar</button>
             <input ref={backupInput} type="file" accept="application/json,.json" className="hidden" onChange={async event => {
               const file = event.target.files?.[0];
               event.target.value = '';
@@ -92,39 +92,35 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
         </div>
       </section>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Register Balances */}
-        <div className="interactive-card bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
-          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Efectivo esperado por caja</h3>
-          <p className="text-xs text-slate-500 mb-6">Saldo esperado local. El conteo y las diferencias quedan en Caja y arqueos; no se sincroniza entre equipos.</p>
-          <div className="space-y-4">
+      <div className="grid grid-cols-1 gap-8 lg:gap-3">
+        {/* Compact register balances: cards form a short strip on desktop. */}
+        <section className="interactive-card bg-white p-6 lg:p-4 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
+          <div className="mb-4 lg:mb-2 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <h3 className="text-xl lg:text-base font-extrabold text-slate-900">Efectivo esperado por caja</h3>
+            <p className="text-xs text-slate-500">Saldo local; no se sincroniza entre equipos.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-3 lg:gap-2">
             {registers.map(reg => (
-              <div key={reg.id} className="flex items-center justify-between p-4 bg-slate-50 rounded-2xl border border-slate-100">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 font-bold">
-                    {reg.id}
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-slate-800">{reg.name}</p>
-                    <p className="text-[10px] text-slate-400 font-bold uppercase tracking-widest">Local</p>
-                  </div>
+              <div key={reg.id} className="flex items-center justify-between gap-2 p-3 lg:p-2.5 bg-slate-50 rounded-2xl border border-slate-100">
+                <div className="flex min-w-0 items-center gap-2">
+                  <div className="w-9 h-9 lg:w-8 lg:h-8 shrink-0 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 text-xs font-bold">{reg.id}</div>
+                  <p className="truncate text-xs lg:text-[11px] font-bold text-slate-800">{reg.name}</p>
                 </div>
-                <div className="text-right">
-                  <p className="font-black text-slate-900">{formatARS(reg.balance)}</p>
-                  <p className="text-[10px] text-slate-500 font-bold">Efectivo registrado localmente</p>
-                </div>
+                <p className="shrink-0 text-sm lg:text-xs font-black text-slate-900">{formatARS(reg.balance)}</p>
               </div>
             ))}
           </div>
-        </div>
+        </section>
 
         {/* Performance Chart */}
-        <div className="interactive-card lg:col-span-2 bg-white p-8 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
-          <h3 className="text-xl font-extrabold text-slate-900 mb-2">Ventas netas (7 días)</h3>
-          <p className="mb-8 text-xs text-slate-500">Cada día resta anulaciones y devoluciones registradas en esa fecha.</p>
-          <div className="h-[300px] w-full">
+        <section className="interactive-card bg-white p-6 lg:p-4 rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
+          <div className="mb-4 lg:mb-1 flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <h3 className="text-xl lg:text-base font-extrabold text-slate-900">Ventas netas (7 días)</h3>
+            <p className="text-xs text-slate-500">Cada día resta anulaciones y devoluciones registradas en esa fecha.</p>
+          </div>
+          <div className="h-[300px] lg:h-[190px] xl:h-[210px] w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={dailyData}>
+              <AreaChart data={dailyData} margin={{ top: 4, right: 8, left: -18, bottom: 0 }}>
                 <defs>
                   <linearGradient id="colorTotal" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#6366f1" stopOpacity={0.15}/>
@@ -132,14 +128,14 @@ const Dashboard: React.FC<DashboardProps> = ({ products, sales, voids, returns, 
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12, fontWeight: 600}} dy={15} />
-                <YAxis axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 12, fontWeight: 600}} />
-                <Tooltip formatter={(value: number) => formatARS(value)} contentStyle={{ borderRadius: '20px', border: 'none', boxShadow: '0 10px 15px -3px rgb(0 0 0 / 0.1)', padding: '10px' }} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 11, fontWeight: 600}} dy={8} />
+                <YAxis width={48} axisLine={false} tickLine={false} tick={{fill: '#94a3b8', fontSize: 10, fontWeight: 600}} />
+                <Tooltip formatter={(value: number) => formatARS(value)} contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 8px 12px -2px rgb(0 0 0 / 0.1)', padding: '8px' }} />
                 <Area type="monotone" dataKey="total" stroke="#6366f1" strokeWidth={3} fillOpacity={1} fill="url(#colorTotal)" />
               </AreaChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </section>
       </div>
     </div>
   );
@@ -156,9 +152,9 @@ interface StatCardProps {
 }
 
 const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive = true, icon, bgColor, alert }) => (
-  <div className={`interactive-card p-6 rounded-[2rem] bg-white border ${alert ? 'border-rose-200' : 'border-slate-200/60'} shadow-sm relative group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300`}>
-    <div className="flex justify-between items-start mb-6">
-      <div className={`flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-[1.5rem] border-2 border-white p-2 shadow-lg ${bgColor}`} style={{ boxShadow: "0 8px 16px rgba(30,27,75,0.18), inset 0 3px 5px rgba(255,255,255,0.85)" }}>
+  <div className={`interactive-card p-6 lg:p-4 rounded-[2rem] bg-white border ${alert ? 'border-rose-200' : 'border-slate-200/60'} shadow-sm relative group hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300`}>
+    <div className="flex justify-between items-start mb-6 lg:mb-3">
+      <div className={`flex h-[88px] w-[88px] lg:h-[64px] lg:w-[64px] shrink-0 items-center justify-center rounded-[1.5rem] border-2 border-white p-2 shadow-lg ${bgColor}`} style={{ boxShadow: "0 8px 16px rgba(30,27,75,0.18), inset 0 3px 5px rgba(255,255,255,0.85)" }}>
         <DashboardIcon type={icon} />
       </div>
       {trend && (
@@ -168,8 +164,8 @@ const StatCard: React.FC<StatCardProps> = ({ title, value, trend, isPositive = t
         </div>
       )}
     </div>
-    <p className="text-slate-500 text-xs font-bold uppercase tracking-wider mb-1">{title}</p>
-    <p className="text-3xl font-black text-slate-900 tracking-tight">{value}</p>
+    <p className="text-slate-500 text-xs lg:text-[11px] font-bold uppercase tracking-wider mb-1">{title}</p>
+    <p className="text-3xl lg:text-2xl font-black text-slate-900 tracking-tight">{value}</p>
   </div>
 );
 
