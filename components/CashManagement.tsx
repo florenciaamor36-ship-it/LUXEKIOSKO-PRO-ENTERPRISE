@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Banknote, LockKeyholeOpen, LockKeyhole, ArrowDownToLine, ArrowUpFromLine, ClipboardList } from 'lucide-react';
 import { CashOperation, CashSession, RegisterSession } from '../types';
 import { formatARS } from '../utils/format';
+import PageHeading from './PageHeading';
 
 interface CashManagementProps {
   registers: RegisterSession[];
@@ -34,10 +35,7 @@ const CashManagement: React.FC<CashManagementProps> = ({ registers, cashSessions
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-3xl font-extrabold text-slate-900">Caja y arqueos</h1>
-        <p className="text-slate-500 mt-1">Abrí un turno, registrá movimientos de efectivo y cerralo contando el dinero físico.</p>
-      </header>
+      <PageHeading title="Caja y arqueos" description="Abrí un turno, registrá movimientos de efectivo y cerralo contando el dinero físico." art="cash-3d" />
 
       <section className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm space-y-5">
         <div className="flex flex-col md:flex-row md:items-end gap-4">

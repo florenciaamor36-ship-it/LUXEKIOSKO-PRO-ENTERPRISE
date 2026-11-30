@@ -4,6 +4,7 @@ import { Product, StockMovement } from '../types';
 import StockMovementHistory from './StockMovementHistory';
 import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers, SlidersHorizontal } from 'lucide-react';
 import { INITIAL_CATEGORIES } from '../constants';
+import PageHeading from './PageHeading';
 import { formatARS } from '../utils/format';
 
 interface InventoryProps {
@@ -72,10 +73,7 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-6 duration-700">
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Gestión de Stock</h1>
-          <p className="text-slate-500 font-medium">Control total de inventario y reposición</p>
-        </div>
+        <PageHeading title="Gestión de Stock" description="Control total de inventario y reposición" art="inventory-3d" />
         <button 
           onClick={() => { setEditingProduct(null); setIsModalOpen(true); }}
           className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3.5 rounded-2xl flex items-center gap-3 transition-all shadow-lg shadow-indigo-600/20 font-bold active:scale-95"
@@ -123,7 +121,7 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
                     <td className="px-8 py-6">
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-xl bg-slate-100 flex items-center justify-center text-slate-500 group-hover:bg-indigo-50 group-hover:text-indigo-600 transition-all">
-                          <Layers size={18} />
+                          <img src="/LUXEKIOSKO-PRO-ENTERPRISE/page-icons/inventory-3d.png" alt="" aria-hidden="true" className="h-8 w-8 object-contain" />
                         </div>
                         <div>
                           <p className="font-extrabold text-slate-800">{product.name}</p>

@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { PackagePlus, Truck, Plus, Trash2, ShoppingCart } from 'lucide-react';
 import { Product, Purchase, PurchaseItem, Supplier } from '../types';
 import { formatARS } from '../utils/format';
+import PageHeading from './PageHeading';
 
 interface PurchasesProps {
   products: Product[];
@@ -64,10 +65,7 @@ const Purchases: React.FC<PurchasesProps> = ({ products, suppliers, purchases, o
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-3xl font-extrabold text-slate-900">Compras y proveedores</h1>
-        <p className="text-slate-500 mt-1">Registrar una recepción aumenta el stock y guarda cada movimiento.</p>
-      </header>
+      <PageHeading title="Compras y proveedores" description="Registrar una recepción aumenta el stock y guarda cada movimiento." art="purchases-3d" />
 
       <section className="bg-white rounded-3xl border border-slate-200 p-6 md:p-8 shadow-sm">
         <h2 className="flex items-center gap-2 text-xl font-extrabold text-slate-900 mb-5"><Truck size={21} /> Alta de proveedor</h2>

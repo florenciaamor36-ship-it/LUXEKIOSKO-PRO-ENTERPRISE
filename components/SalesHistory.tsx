@@ -4,6 +4,7 @@ import { getCashPaymentAmount, getPaymentMethodLabel, getSalePaymentBreakdown, r
 import { Clock, CreditCard, Banknote, Landmark, Ban, ShieldCheck, RotateCcw, X } from 'lucide-react';
 import { formatARS } from '../utils/format';
 import { toast } from 'react-hot-toast';
+import PageHeading from './PageHeading';
 
 interface SalesHistoryProps {
   sales: Sale[];
@@ -84,10 +85,7 @@ const SalesHistory: React.FC<SalesHistoryProps> = ({ sales, voids, returns, onVo
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold text-gray-800">Historial de Ventas</h1>
-        <p className="text-sm text-gray-500 mt-1">Las anulaciones se conservan como auditoría; no se borra la venta original.</p>
-      </div>
+      <PageHeading title="Historial de Ventas" description="Las anulaciones se conservan como auditoría; no se borra la venta original." art="sales-3d" />
 
       <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <div className="overflow-x-auto">

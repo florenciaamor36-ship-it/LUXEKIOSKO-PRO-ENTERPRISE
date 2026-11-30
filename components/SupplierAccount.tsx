@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { CreditCard, CircleDollarSign, Landmark, ReceiptText, Wallet } from 'lucide-react';
 import { Purchase, SupplierPayment } from '../types';
 import { formatARS } from '../utils/format';
+import PageHeading from './PageHeading';
 
 interface SupplierAccountProps {
   purchases: Purchase[];
@@ -37,10 +38,7 @@ const SupplierAccount: React.FC<SupplierAccountProps> = ({ purchases, payments, 
 
   return (
     <div className="space-y-8">
-      <header>
-        <h1 className="text-3xl font-extrabold text-slate-900">Cuentas de proveedores</h1>
-        <p className="text-slate-500 mt-1">Registrá pagos totales o parciales y consultá el saldo pendiente por compra.</p>
-      </header>
+      <PageHeading title="Cuentas de proveedores" description="Registrá pagos totales o parciales y consultá el saldo pendiente por compra." art="supplier-3d" />
       <section className="rounded-3xl border border-amber-200 bg-amber-50 p-6 md:p-8">
         <p className="text-sm font-bold uppercase tracking-wide text-amber-900">Saldo pendiente registrado</p>
         <p className="mt-2 text-3xl font-black text-amber-950">{formatARS(totalOwed)}</p>

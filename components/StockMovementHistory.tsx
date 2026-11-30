@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { Download, Search } from 'lucide-react';
+import PageHeading from './PageHeading';
 import type { StockMovement } from '../types';
 import { filterStockMovements, stockMovementLabel, stockMovementsToCsv, stockMovementTotals } from '../utils/stockMovements';
 
@@ -29,10 +30,7 @@ const StockMovementHistory: React.FC<StockMovementHistoryProps> = ({ movements }
   return (
     <section className="interactive-card overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm">
       <div className="flex flex-col gap-4 border-b border-slate-100 p-5 md:flex-row md:items-center md:justify-between md:p-6">
-        <div>
-          <h2 className="text-xl font-extrabold text-slate-900">Historial de movimientos de stock</h2>
-          <p className="mt-1 text-xs text-slate-500">Muestra variaciones registradas; no reconstruye saldos históricos anteriores a esta auditoría.</p>
-        </div>
+        <PageHeading compact title="Historial de movimientos de stock" description="Muestra variaciones registradas; no reconstruye saldos históricos anteriores a esta auditoría." art="movement-3d" />
         <button type="button" onClick={exportCsv} disabled={filtered.length === 0} className="inline-flex items-center justify-center gap-2 rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white disabled:opacity-40">
           <Download size={17} /> Exportar CSV
         </button>
