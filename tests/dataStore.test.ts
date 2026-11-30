@@ -169,26 +169,26 @@ describe('IndexedDB del POS', () => {
     // Abre un segundo turno tras restaurar, para cubrir cobros mixtos sin reabrir IndexedDB.
     await store.openCashSession('r1', 50);
 
-    const sale = await store.commitSale('r1', [{
+    const splitSale = await store.commitSale('r1', [{
       productId: 'p2', name: secondProduct.name, quantity: 2, price: 1, total: 2,
     }], [
       { method: 'cash', amount: 100 },
       { method: 'card', amount: 200 },
       { method: 'transfer', amount: 100 },
     ], 120);
-    expect(sale.total).toBe(400);
-    expect(sale.paymentMethod).toBe('mixed');
-    expect(sale.paymentBreakdown).toEqual([
+    expect(splitSale.total).toBe(400);
+    expect(splitSale.paymentMethod).toBe('mixed');
+    expect(splitSale.paymentBreakdown).toEqual([
       { method: 'cash', amount: 100 },
       { method: 'card', amount: 200 },
       { method: 'transfer', amount: 100 },
     ]);
-    expect(sale.amountReceived).toBe(120);
-    expect(sale.change).toBe(20);
+    expect(splitSale.amountReceived).toBe(120);
+    expect(splitSale.change).toBe(20);
     let data = await store.loadKioskData();
     expect(data.registers[0].balance).toBe(150);
 
-    const partial = await store.refundSale(sale.id, [{ productId: 'p2', quantity: 1, restock: true }], 'Devolución parcial mixta');
+    const partial = await store.refundSale(splitSale.id, [{ productId: 'p2', quantity: 1, restock: true }], 'Devolución parcial mixta');
     expect(partial.total).toBe(200);
     expect(partial.cashRefundAmount).toBe(50);
     expect(partial.externalRefundAmount).toBe(150);
@@ -215,12 +215,12 @@ describe('IndexedDB del POS', () => {
     data = await store.loadKioskData();
     expect(data.registers[0].balance).toBe(100);
 
-    const backup = await store.createBackup();
-    expect(backup.version).toBe(7);
-    await store.restoreBackup(backup);
+    const splitBackup = await store.createBackup();
+    expect(splitBackup.version).toBe(7);
+    await store.restoreBackup(splitBackup);
     data = await store.loadKioskData();
-    const restoredMixed = data.sales.find(item => item.id === sale.id)!;
+    const restoredMixed = data.sales.find(item => item.id === splitSale.id)!;
     expect(restoredMixed.paymentBreakdown).toHaveLength(3);
-    expect(data.saleReturns.find(record => record.saleId === sale.id)?.externalRefundAmount).toBe(150);
+    expect(data.saleReturns.find(record => record.saleId === splitSale.id)?.externalRefundAmount).toBe(150);
   });
 });
