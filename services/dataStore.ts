@@ -351,6 +351,54 @@ export async function saveProduct(product: Product): Promise<void> {
   await db.put('products', product);
 }
 
+export async function importProducts(products: Array<Omit<Product, 'id'>>): Promise<number> {
+  if (!products.length) throw new Error('No hay productos válidos para importar.');
+  const incomingCodes = new Set<string>();
+  for (const product of products) {
+    const code = product.barcode.trim().toLocaleLowerCase('es-AR');
+    if (!product.name.trim() || !code || !Number.isFinite(product.price) || product.price < 0 ||
+      !Number.isFinite(product.cost) || product.cost < 0 || !Number.isInteger(product.stock) || product.stock < 0 ||
+      !Number.isInteger(product.minStock) || product.minStock < 0) {
+      throw new Error(`El producto “${product.name || 'sin nombre'}” tiene datos inválidos.`);
+    }
+    if (incomingCodes.has(code)) throw new Error(`El código ${product.barcode} está repetido en el archivo.`);
+    incomingCodes.add(code);
+  }
+
+  const db = await getDB();
+  await initializeDatabase(db);
+  const tx = db.transaction(['products', 'movements'], 'readwrite');
+  const store = tx.objectStore('products');
+  const movementStore = tx.objectStore('movements');
+  const existing = await store.getAll();
+  const existingCodes = new Set(existing.map(product => product.barcode.trim().toLocaleLowerCase('es-AR')));
+  const duplicate = products.find(product => existingCodes.has(product.barcode.trim().toLocaleLowerCase('es-AR')));
+  if (duplicate) {
+    tx.abort();
+    await tx.done.catch(() => undefined);
+    throw new Error(`El código ${duplicate.barcode} ya existe en el inventario. No se importó ningún producto.`);
+  }
+  const timestamp = new Date();
+  await Promise.all(products.map(async product => {
+    const id = crypto.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+    await store.add({ ...product, id });
+    if (product.stock > 0) {
+      await movementStore.add({
+        id: `${id}:import:${timestamp.getTime()}`,
+        productId: id,
+        productName: product.name,
+        quantityDelta: product.stock,
+        type: 'adjustment',
+        referenceId: `IMPORT-${timestamp.getTime()}`,
+        timestamp,
+        reason: 'Alta inicial por importación CSV',
+      });
+    }
+  }));
+  await tx.done;
+  return products.length;
+}
+
 export async function adjustStock(productId: string, quantityDelta: number, reasonInput: string): Promise<void> {
   const reason = reasonInput.trim();
   if (!Number.isInteger(quantityDelta) || quantityDelta === 0) throw new Error('El ajuste debe ser un número entero distinto de cero.');

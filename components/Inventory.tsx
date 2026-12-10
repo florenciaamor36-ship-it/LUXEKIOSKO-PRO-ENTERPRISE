@@ -2,7 +2,8 @@
 import React, { useState } from 'react';
 import { Product, StockMovement } from '../types';
 import StockMovementHistory from './StockMovementHistory';
-import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers, SlidersHorizontal } from 'lucide-react';
+import { Plus, Search, Edit3, Trash2, X, MoreVertical, Layers, SlidersHorizontal, Upload, FileSpreadsheet } from 'lucide-react';
+import { parseProductCsv, type NewProduct, type ProductCsvParseResult } from '../utils/productCsv';
 import { INITIAL_CATEGORIES } from '../constants';
 import { formatARS } from '../utils/format';
 
@@ -13,17 +14,48 @@ interface InventoryProps {
   onUpdate: (id: string, updates: Partial<Product>) => Promise<void>;
   onDelete: (id: string) => void;
   onAdjustStock: (id: string, delta: number, reason: string) => Promise<void>;
+  onImportProducts: (products: NewProduct[]) => Promise<void>;
 }
 
-const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpdate, onDelete, onAdjustStock }) => {
+const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpdate, onDelete, onAdjustStock, onImportProducts }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [csvPreview, setCsvPreview] = useState<ProductCsvParseResult | null>(null);
+  const [importingCsv, setImportingCsv] = useState(false);
 
   const filteredProducts = products.filter(p => 
     p.name.toLowerCase().includes(searchTerm.toLowerCase()) || 
     p.barcode.includes(searchTerm)
   );
+  const categories = Array.from(new Set([
+    ...INITIAL_CATEGORIES.map(category => category.name),
+    ...products.map(product => product.category),
+    editingProduct?.category || '',
+  ].filter(Boolean)));
+
+  const handleCsvFile = async (file?: File) => {
+    if (!file) return;
+    const parsed = parseProductCsv(await file.text());
+    const existingCodes = new Set(products.map(product => product.barcode.trim().toLocaleLowerCase('es-AR')));
+    const duplicateErrors = parsed.products.flatMap(product => existingCodes.has(product.barcode.trim().toLocaleLowerCase('es-AR'))
+      ? [`El código ${product.barcode} ya existe en el inventario.`]
+      : []);
+    setCsvPreview({ products: parsed.products, errors: [...parsed.errors, ...duplicateErrors] });
+  };
+
+  const confirmCsvImport = async () => {
+    if (!csvPreview || csvPreview.products.length === 0 || csvPreview.errors.length > 0) return;
+    setImportingCsv(true);
+    try {
+      await onImportProducts(csvPreview.products);
+      setCsvPreview(null);
+    } catch {
+      // El mensaje de error lo muestra el componente padre; se conserva la vista previa.
+    } finally {
+      setImportingCsv(false);
+    }
+  };
 
   const handleStockAdjustment = async (product: Product) => {
     const rawDelta = window.prompt(`Ajuste para ${product.name}: usá un número positivo para sumar o negativo para descontar. Stock actual: ${product.stock}`);
@@ -76,13 +108,22 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
           <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">Gestión de Stock</h1>
           <p className="text-slate-500 font-medium">Control total de inventario y reposición</p>
         </div>
-        <button 
-          onClick={() => { setEditingProduct(null); setIsModalOpen(true); }}
-          className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3.5 rounded-2xl flex items-center gap-3 transition-all shadow-lg shadow-indigo-600/20 font-bold active:scale-95"
-        >
-          <Plus size={20} strokeWidth={3} />
-          Nuevo Producto
-        </button>
+        <div className="flex flex-wrap gap-3">
+          <a href="/plantilla-productos.csv" download className="bg-white hover:bg-slate-50 text-slate-700 px-5 py-3.5 rounded-2xl flex items-center gap-2 transition-all border border-slate-200 shadow-sm font-bold">
+            <FileSpreadsheet size={18} /> Plantilla CSV
+          </a>
+          <label className="bg-white hover:bg-slate-50 text-slate-700 px-5 py-3.5 rounded-2xl flex items-center gap-2 transition-all border border-slate-200 shadow-sm font-bold cursor-pointer">
+            <Upload size={18} /> Importar CSV
+            <input type="file" accept=".csv,text/csv" className="sr-only" onChange={event => { void handleCsvFile(event.target.files?.[0]); event.target.value = ''; }} />
+          </label>
+          <button
+            onClick={() => { setEditingProduct(null); setIsModalOpen(true); }}
+            className="bg-indigo-600 hover:bg-indigo-700 text-white px-6 py-3.5 rounded-2xl flex items-center gap-3 transition-all shadow-lg shadow-indigo-600/20 font-bold active:scale-95"
+          >
+            <Plus size={20} strokeWidth={3} />
+            Nuevo Producto
+          </button>
+        </div>
       </div>
 
       <div className="bg-white rounded-[2rem] shadow-sm border border-slate-200/60 overflow-hidden">
@@ -205,6 +246,36 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
         </div>
       </div>
 
+      {csvPreview && (
+        <div className="fixed inset-0 z-[110] flex items-center justify-center bg-slate-950/60 p-4">
+          <section role="dialog" aria-modal="true" aria-labelledby="csv-import-title" className="w-full max-w-4xl rounded-3xl bg-white shadow-2xl">
+            <header className="flex items-center justify-between border-b border-slate-100 p-6">
+              <div className="flex items-center gap-3">
+                <FileSpreadsheet className="text-emerald-600" />
+                <div><h2 id="csv-import-title" className="text-xl font-black text-slate-900">Vista previa de importación</h2><p className="text-sm text-slate-500">Los productos se agregan; nunca se actualizan ni se pisa el inventario existente.</p></div>
+              </div>
+              <button type="button" aria-label="Cerrar vista previa" onClick={() => setCsvPreview(null)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X /></button>
+            </header>
+            <div className="max-h-[55vh] space-y-4 overflow-auto p-6">
+              <p className="text-sm font-bold text-slate-700">{csvPreview.products.length} producto(s) válidos detectados</p>
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="w-full min-w-[700px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase text-slate-500"><tr><th className="p-3">Nombre</th><th className="p-3">Código/SKU</th><th className="p-3">Categoría</th><th className="p-3">Precio</th><th className="p-3">Costo</th><th className="p-3">Stock</th></tr></thead>
+                  <tbody className="divide-y divide-slate-100">{csvPreview.products.slice(0, 10).map((product, index) => <tr key={`${product.barcode}-${index}`}><td className="p-3 font-semibold">{product.name}</td><td className="p-3">{product.barcode}</td><td className="p-3">{product.category}</td><td className="p-3">{formatARS(product.price)}</td><td className="p-3">{formatARS(product.cost)}</td><td className="p-3">{product.stock}</td></tr>)}</tbody>
+                </table>
+                {csvPreview.products.length > 10 && <p className="border-t border-slate-100 p-3 text-xs text-slate-500">Mostrando 10 de {csvPreview.products.length}; se importarán todos si confirmás.</p>}
+              </div>
+              {csvPreview.errors.length > 0 && <div role="alert" className="rounded-xl border border-rose-200 bg-rose-50 p-4"><p className="mb-2 font-bold text-rose-800">Corregí estos problemas antes de importar:</p><ul className="max-h-32 list-disc space-y-1 overflow-auto pl-5 text-sm text-rose-700">{csvPreview.errors.slice(0, 20).map((error, index) => <li key={`${error}-${index}`}>{error}</li>)}</ul>{csvPreview.errors.length > 20 && <p className="mt-2 text-xs text-rose-700">Y {csvPreview.errors.length - 20} error(es) más.</p>}</div>}
+              <details className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600"><summary className="cursor-pointer font-bold">Formato de planilla aceptado</summary><p className="mt-2">CSV separado por coma, punto y coma o tabulación. Columnas obligatorias: <b>nombre, precio y código/SKU</b>. Opcionales: costo, stock, mínimo y categoría; si faltan se usan 0 o “Sin categoría”. Se aceptan encabezados en español o inglés.</p><p className="mt-2 font-mono text-xs">nombre;precio;costo;stock;minimo;categoria;codigo<br />Alfajor;1200;700;24;5;Golosinas;7790000000012</p></details>
+            </div>
+            <footer className="flex flex-wrap justify-end gap-3 border-t border-slate-100 p-6">
+              <button type="button" onClick={() => setCsvPreview(null)} className="rounded-xl bg-slate-100 px-5 py-3 font-bold text-slate-700">Cancelar</button>
+              <button type="button" onClick={() => void confirmCsvImport()} disabled={importingCsv || csvPreview.products.length === 0 || csvPreview.errors.length > 0} className="rounded-xl bg-indigo-600 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40">{importingCsv ? 'Importando…' : `Importar ${csvPreview.products.length} productos`}</button>
+            </footer>
+          </section>
+        </div>
+      )}
+
       <StockMovementHistory movements={movements} />
 
       {/* Modern Modal */}
@@ -260,7 +331,7 @@ const Inventory: React.FC<InventoryProps> = ({ products, movements, onAdd, onUpd
                 <div>
                   <label className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2 ml-1">Categoría</label>
                   <select name="category" defaultValue={editingProduct?.category} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-5 py-3.5 outline-none focus:ring-4 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all font-bold appearance-none">
-                    {INITIAL_CATEGORIES.map(c => <option key={c.id} value={c.name}>{c.name}</option>)}
+                    {categories.map(category => <option key={category} value={category}>{category}</option>)}
                   </select>
                 </div>
                 <div>

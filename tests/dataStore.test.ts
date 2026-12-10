@@ -39,6 +39,25 @@ describe('IndexedDB del POS', () => {
   it('migra localStorage y confirma venta, stock y caja como una operación; rechaza stock insuficiente sin cambios parciales y restaura copia', async () => {
     const store = await import('../services/dataStore');
     const migrated = await store.loadKioskData();
+    const importedProducts = [
+      { name: 'Producto importado uno', price: 1250, cost: 800, stock: 12, minStock: 3, category: 'Prueba', barcode: 'import-unique-001' },
+      { name: 'Producto importado dos', price: 1250, cost: 800, stock: 12, minStock: 3, category: 'Prueba', barcode: 'import-unique-002' },
+    ];
+    expect(await store.importProducts(importedProducts)).toBe(2);
+    let importedData = await store.loadKioskData();
+    expect(importedData.products.filter(item => item.barcode.startsWith('import-unique-'))).toHaveLength(2);
+    expect(importedData.movements.filter(item => item.reason === 'Alta inicial por importación CSV')).toHaveLength(2);
+    expect(importedData.movements.filter(item => item.reason === 'Alta inicial por importación CSV').reduce((sum, item) => sum + item.quantityDelta, 0)).toBe(24);
+    await expect(store.importProducts([
+      { ...importedProducts[0], name: 'No debe guardarse', barcode: 'import-unique-003' },
+      { ...importedProducts[1], name: 'Código ya existente', barcode: 'import-unique-001' },
+    ])).rejects.toThrow('No se importó ningún producto');
+    importedData = await store.loadKioskData();
+    expect(importedData.products.some(item => item.barcode === 'import-unique-003')).toBe(false);
+    await expect(store.importProducts([
+      { ...importedProducts[0], barcode: 'import-duplicate-batch' },
+      { ...importedProducts[1], barcode: 'import-duplicate-batch' },
+    ])).rejects.toThrow('repetido en el archivo');
     expect(migrated.products).toEqual([product, secondProduct]);
     expect(migrated.registers[0].balance).toBe(0); // Recalcula saldo legado sin respaldo de pagos en efectivo.
     const opened = await store.openCashSession('r1', 50);
@@ -88,7 +107,7 @@ describe('IndexedDB del POS', () => {
     expect(afterVoid.cashOperations).toHaveLength(2);
     expect(afterVoid.cashOperations.some(item => item.type === 'refund')).toBe(true);
     expect(afterVoid.voids).toHaveLength(1);
-    expect(afterVoid.movements).toHaveLength(4);
+    expect(afterVoid.movements).toHaveLength(6);
     expect(afterVoid.saleReturns).toHaveLength(1);
     expect(afterVoid.saleReturns[0].externalRefundPending).toBe(true);
     await expect(store.adjustStock('p1', -2, 'Conteo físico')).rejects.toThrow('stock en negativo');
@@ -112,7 +131,7 @@ describe('IndexedDB del POS', () => {
     expect(afterPurchase.purchases).toHaveLength(1);
     expect(afterPurchase.suppliers).toHaveLength(1);
     expect(afterPurchase.movements.some(item => item.type === 'purchase')).toBe(true);
-    expect(afterPurchase.movements).toHaveLength(6);
+    expect(afterPurchase.movements).toHaveLength(8);
     await store.recordSupplierPayment(purchase.id, 100, 'transfer', 'Comprobante 123');
     await expect(store.recordSupplierPayment(purchase.id, 81, 'transfer', '')).rejects.toThrow('supera el saldo pendiente');
     const cashPayment = await store.recordSupplierPayment(purchase.id, 20, 'cash', 'Pago parcial efectivo');
@@ -158,7 +177,7 @@ describe('IndexedDB del POS', () => {
     expect(restored.registers[0].balance).toBe(138);
     expect(restored.voids).toHaveLength(1);
     expect(restored.saleReturns).toHaveLength(2);
-    expect(restored.movements).toHaveLength(7);
+    expect(restored.movements).toHaveLength(9);
     expect(restored.suppliers).toHaveLength(1);
     expect(restored.purchases).toHaveLength(1);
     expect(restored.cashSessions).toHaveLength(1);

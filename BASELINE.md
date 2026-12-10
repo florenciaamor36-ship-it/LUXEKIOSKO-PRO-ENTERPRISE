@@ -28,7 +28,18 @@ El archivo `app.py` de la publicación original es un ZIP convencional con conte
 - Botones de exportar/restaurar copia JSON desde el Panel; restauración valida formato y contiene movimientos/anulaciones para preservar la auditoría.
 - Los backups JSON ahora usan formato versión 7 y siguen aceptando/restaurando respaldos anteriores; incluyen el desglose de medios de pago. CI ejecuta comprobación TypeScript, pruebas de persistencia y build. Las pruebas cubren cobro dividido, cambio, caja, devolución proporcional, anulación y restauración.
 
+## Mejora aislada posterior: importación de productos CSV
+
+- En Inventario se agregó descarga de plantilla CSV e importador aditivo con vista previa previa a guardar.
+- Acepta separadores coma, punto y coma o tabulación; encabezados comunes en español/inglés; interpreta coma decimal y puntos/commas de millares usuales.
+- Nombre, precio y código/SKU son obligatorios. Costo, stock inicial y mínimo opcionales (0 por defecto); categoría opcional (“Sin categoría”). Rechaza precios/costos inválidos, cantidades negativas/fraccionarias, código vacío y duplicados dentro de la planilla.
+- Antes de confirmar compara contra el inventario actual; si hay errores o códigos existentes no permite importar. La capa de datos vuelve a comprobar duplicados y ejecuta los nuevos productos y movimientos de stock inicial dentro de una transacción.
+- Stock de apertura mayor que cero se refleja como movimiento de ajuste identificado “Alta inicial por importación CSV”; no sobrescribe ni actualiza productos existentes.
+- Se añadieron pruebas de parser CSV y prueba de importación atómica/duplicados en IndexedDB.
+- Esta mejora es código fuente agregado a la copia aislada; no se pudieron ejecutar typecheck/tests/build porque el entorno no tiene Node.js/npm. No hubo validación visual en navegador ni importación sobre datos reales.
+
 ## Límites y verificaciones pendientes
+
 
 - IndexedDB solo persiste en el mismo perfil de navegador/dispositivo; no es sincronización entre cajas ni respaldo por sí sola.
 - La base y el archivo JSON no están cifrados; las copias pueden incluir datos de ventas e inventario y deben guardarse en un lugar privado.

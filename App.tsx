@@ -12,6 +12,7 @@ import SupplierAccount from './components/SupplierAccount';
 import { Toaster, toast } from 'react-hot-toast';
 import {
   adjustStock,
+  importProducts,
   commitSale,
   receivePurchase,
   saveSupplier,
@@ -282,7 +283,17 @@ const App: React.FC = () => {
       case AppView.DASHBOARD:
         return <Dashboard products={products} sales={sales} voids={voids} returns={saleReturns} registers={registers} onExportBackup={exportBackup} onImportBackup={importBackup} />;
       case AppView.INVENTORY:
-        return <Inventory products={products} movements={stockMovements} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} onAdjustStock={changeStock} />;
+        return <Inventory products={products} movements={stockMovements} onAdd={addProduct} onUpdate={updateProduct} onDelete={deleteProduct} onAdjustStock={changeStock} onImportProducts={async imported => {
+          try {
+            const count = await importProducts(imported);
+            await refreshData();
+            toast.success(`${count} productos importados correctamente.`);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : 'No se pudieron importar los productos.';
+            toast.error(message);
+            throw error;
+          }
+        }} />;
       case AppView.POS:
         return (
           <POS
