@@ -107,7 +107,7 @@ describe('IndexedDB del POS', () => {
     expect(afterVoid.cashOperations).toHaveLength(2);
     expect(afterVoid.cashOperations.some(item => item.type === 'refund')).toBe(true);
     expect(afterVoid.voids).toHaveLength(1);
-    expect(afterVoid.movements).toHaveLength(4);
+    expect(afterVoid.movements).toHaveLength(6);
     expect(afterVoid.saleReturns).toHaveLength(1);
     expect(afterVoid.saleReturns[0].externalRefundPending).toBe(true);
     await expect(store.adjustStock('p1', -2, 'Conteo físico')).rejects.toThrow('stock en negativo');
@@ -131,7 +131,7 @@ describe('IndexedDB del POS', () => {
     expect(afterPurchase.purchases).toHaveLength(1);
     expect(afterPurchase.suppliers).toHaveLength(1);
     expect(afterPurchase.movements.some(item => item.type === 'purchase')).toBe(true);
-    expect(afterPurchase.movements).toHaveLength(6);
+    expect(afterPurchase.movements).toHaveLength(8);
     await store.recordSupplierPayment(purchase.id, 100, 'transfer', 'Comprobante 123');
     await expect(store.recordSupplierPayment(purchase.id, 81, 'transfer', '')).rejects.toThrow('supera el saldo pendiente');
     const cashPayment = await store.recordSupplierPayment(purchase.id, 20, 'cash', 'Pago parcial efectivo');
@@ -177,7 +177,7 @@ describe('IndexedDB del POS', () => {
     expect(restored.registers[0].balance).toBe(138);
     expect(restored.voids).toHaveLength(1);
     expect(restored.saleReturns).toHaveLength(2);
-    expect(restored.movements).toHaveLength(7);
+    expect(restored.movements).toHaveLength(9);
     expect(restored.suppliers).toHaveLength(1);
     expect(restored.purchases).toHaveLength(1);
     expect(restored.cashSessions).toHaveLength(1);
