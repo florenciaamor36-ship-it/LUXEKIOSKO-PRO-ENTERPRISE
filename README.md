@@ -29,6 +29,10 @@ El resultado estático se genera en `dist/`.
 
 ## Estado de esta copia
 
+### Hito de importación CSV (trabajo aislado)
+
+Se incorporó al inventario una importación CSV de productos con vista previa, lectura de coma/punto y coma/tabulación, encabezados comunes en español e inglés y validación de campos, cantidades y códigos duplicados. La operación es de solo alta: no modifica productos existentes y cancela el lote completo si un código ya existe. Los campos opcionales ausentes usan costo/stock/mínimo 0 y categoría “Sin categoría”. Acepta punto decimal y coma decimal en valores numéricos; revisá una muestra antes de confirmar. Los errores deshabilitan la importación y se muestran antes de escribir. Se añadieron pruebas de parser y almacenamiento; están pendientes de ejecución con Node/npm, que no están instalados en el entorno actual.
+
 La rama recupera la fuente original, quita el consultor Gemini solicitado y agrega una compilación de Vite verificada en GitHub Actions. El panel ya no muestra porcentajes inventados; las pantallas usan formato argentino. Las ventas netas del panel descuentan anulaciones y devoluciones en la fecha en que se registran, conservando el día de la venta original. Compras y proveedores permiten registrar recepciones que actualizan stock, costo actual, compra e historial de movimientos dentro de una transacción.
 
 ## Cuentas corrientes de proveedores
